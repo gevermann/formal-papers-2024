@@ -6,7 +6,10 @@ Source: Roni Con, arXiv:2412.17003v3 (CC-BY-4.0)
 -/
 module
 
+public import Mathlib.FieldTheory.Finite.GaloisField
+public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.NumberTheory.Bertrand
 public import Papers.arxiv_2412_17003.CodingAndAnonymity
 public import Papers.arxiv_2412_17003.MinimalSubpairsAndDet
 public import Papers.arxiv_2412_17003.RobustnessAndMain
@@ -169,6 +172,100 @@ theorem thm_cnst_k_2 {F E : Type*} [Field F] [Field E] [Algebra F E]
   have h3le : 3 ≤ (minEqualSubpairs I J).card := by
     simpa [hcard3] using Finset.card_le_card hsub
   omega
+
+/-- **Corollary** (`cor:cnst-k-2`): For every `n ≥ 3`, there exists a prime `p ≤ 2 * n` and
+a finite field `E = GaloisField p 3` of cardinality `q = p ^ 3 ≤ 8 * n ^ 3` (`q = O(n^3)`)
+together with an explicit evaluation vector `α : Fin n ↪ E` yielding a fully anonymous
+`(1, 3, n)` ramp secret-sharing scheme over `E`. -/
+theorem cor_cnst_k_2 {n : ℕ} (hn : 3 ≤ n) :
+    ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
+      (α : Fin n ↪ E),
+      Fintype.card E ≤ 8 * n ^ 3 ∧
+      (∀ (s : E) {ℓ : ℕ} (_hℓ : ℓ ≤ 1) (I : DistinctSeq n ℓ) (v : Fin ℓ → E),
+        (Finset.univ.filter fun c : Fin 1 → E ↦
+          (fun j ↦ shamirShare α 2 s c (I j)) = v).card =
+            Fintype.card E ^ (1 - ℓ)) ∧
+      (∀ {s₁ s₂ : E} {c₁ c₂ : Fin 1 → E} {A B : DistinctSeq n 3},
+        (fun j ↦ shamirShare α 2 s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare α 2 s₂ c₂ (B j)) →
+        s₁ = s₂) := by
+  classical
+  obtain ⟨p, hp_prime, hn_lt_p, hp_le⟩ := Nat.bertrand n (by omega)
+  have : Fact p.Prime := ⟨hp_prime⟩
+  have hchar : (2 : ZMod p) ≠ 0 := by
+    intro h0
+    have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h0
+    have hle : p ≤ 2 := Nat.le_of_dvd (by omega) hdvd
+    omega
+  let δ : Fin n ↪ ZMod p :=
+    { toFun := fun i ↦ ((i.val + 1 : ℕ) : ZMod p)
+      inj' := fun i j hij ↦ by
+        have hdvd : (p : ℤ) ∣ ((i.val + 1 : ℕ) : ℤ) - ((j.val + 1 : ℕ) : ℤ) := by
+          rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+          simpa using sub_eq_zero.mpr hij
+        have hlt : Int.natAbs (((i.val + 1 : ℕ) : ℤ) - ((j.val + 1 : ℕ) : ℤ)) < p := by omega
+        have h0 : ((i.val + 1 : ℕ) : ℤ) - ((j.val + 1 : ℕ) : ℤ) = 0 :=
+          Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hdvd (by simpa using hlt)
+        exact Fin.ext (by omega) }
+  have hδ0 : ∀ i : Fin n, δ i ≠ 0 := fun i h0 ↦ by
+    have hdvd : p ∣ i.val + 1 := (ZMod.natCast_eq_zero_iff (i.val + 1) p).mp h0
+    have hle : p ≤ i.val + 1 := Nat.le_of_dvd (by omega) hdvd
+    omega
+  obtain ⟨γ, hγ_prim⟩ := Field.exists_primitive_element (ZMod p) (GaloisField p 3)
+  have hfinrank : Module.finrank (ZMod p) (GaloisField p 3) = 3 :=
+    GaloisField.finrank p (by decide)
+  have hγ_int : IsIntegral (ZMod p) γ := Algebra.IsIntegral.isIntegral γ
+  have hdeg_min : (minpoly (ZMod p) γ).natDegree = 3 := by
+    have hfr := IntermediateField.adjoin.finrank hγ_int
+    have htop : Module.finrank (ZMod p)
+        (⊤ : IntermediateField (ZMod p) (GaloisField p 3)) = 3 := by
+      let e := IntermediateField.topEquiv (F := ZMod p) (E := GaloisField p 3)
+      rw [e.toLinearEquiv.finrank_eq]
+      exact hfinrank
+    rw [hγ_prim, htop] at hfr
+    exact hfr.symm
+  have hγ_lin : ∀ a b c : ZMod p,
+      algebraMap (ZMod p) (GaloisField p 3) a +
+        algebraMap (ZMod p) (GaloisField p 3) b * γ +
+        algebraMap (ZMod p) (GaloisField p 3) c * γ ^ 2 = 0 →
+      a = 0 ∧ b = 0 ∧ c = 0 := by
+    intro a b c heq
+    let P : Polynomial (ZMod p) :=
+      Polynomial.C a + Polynomial.C b * Polynomial.X + Polynomial.C c * Polynomial.X ^ 2
+    have hPeval : Polynomial.aeval γ P = 0 := by
+      simpa [P] using heq
+    have hdvd : minpoly (ZMod p) γ ∣ P := minpoly.dvd (ZMod p) γ hPeval
+    have hP0 : P = 0 := by
+      by_contra hne
+      have hle_deg : 3 ≤ P.natDegree := by
+        rw [← hdeg_min]
+        exact Polynomial.natDegree_le_of_dvd hdvd hne
+      have hdegP : P.natDegree ≤ 2 := by
+        refine (Polynomial.natDegree_add_le _ _).trans (max_le ?_ ?_)
+        · refine (Polynomial.natDegree_add_le _ _).trans (max_le (by simp) ?_)
+          exact (Polynomial.natDegree_C_mul_le _ _).trans (by simp)
+        · exact (Polynomial.natDegree_C_mul_le _ _).trans (by simp)
+      omega
+    refine ⟨?_, ?_, ?_⟩
+    · have := congrArg (fun Q : Polynomial (ZMod p) ↦ Q.coeff 0) hP0
+      simpa [P] using this
+    · have := congrArg (fun Q : Polynomial (ZMod p) ↦ Q.coeff 1) hP0
+      simpa [P] using this
+    · have := congrArg (fun Q : Polynomial (ZMod p) ↦ Q.coeff 2) hP0
+      simpa [P] using this
+  let α := explicitAlphaK2 δ γ hγ_lin
+  have hα0 : ∀ i : Fin n, α i ≠ 0 := fun i h0 ↦
+    hδ0 i (hγ_lin (δ i) (δ i ^ 2) 0 (by simpa [α, explicitAlphaK2] using h0)).1
+  let _instFin : Fintype (GaloisField p 3) := Fintype.ofFinite (GaloisField p 3)
+  have hcard_le : Fintype.card (GaloisField p 3) ≤ 8 * n ^ 3 := by
+    have hc : Fintype.card (GaloisField p 3) = p ^ 3 := by
+      rw [← Nat.card_eq_fintype_card]
+      exact GaloisField.card p 3 (by decide)
+    rw [hc]
+    calc p ^ 3 ≤ (2 * n) ^ 3 := Nat.pow_le_pow_left hp_le 3
+      _ = 8 * n ^ 3 := by ring
+  refine ⟨GaloisField p 3, inferInstance, inferInstance, inferInstance, α, hcard_le, ?_⟩
+  exact cor_ano_sec_ramp (by omega) (by omega) α hα0 (thm_cnst_k_2 hchar hn δ γ hγ_lin)
 
 end
 

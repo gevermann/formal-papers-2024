@@ -62,6 +62,16 @@ sub-pairs. -/
 def IsFreeOfEqualities {n m : ℕ} (I J : DistinctSeq n m) : Prop :=
   ∀ S : Finset (Fin m), ¬ IsEqualSubpair I J S
 
+/-- **Definition** (`def:I-J-decomposition`): A pair `(𝒜, B)` is a *decomposition* of `(I, J)`
+if the sets in `𝒜` are pairwise disjoint minimal equal sub-pairs of `(I, J)`, and
+`B = univ \ ⋃ A ∈ 𝒜, A` contains no equal sub-pairs (`(I_B, J_B)` is free of equalities). -/
+def IsDecomposition {n m : ℕ} (I J : DistinctSeq n m)
+    (𝒜 : Finset (Finset (Fin m))) (B : Finset (Fin m)) : Prop :=
+  (𝒜 : Set (Finset (Fin m))).PairwiseDisjoint id ∧
+  (∀ A ∈ 𝒜, IsMinEqualSubpair I J A) ∧
+  B = Finset.univ \ 𝒜.biUnion id ∧
+  (∀ T ⊆ B, ¬ IsEqualSubpair I J T)
+
 /-- **Claim 3.5** (`clm:no-intersection-eq-sub-pair`): Any two distinct minimal equal sub-pairs
 of `(I, J)` are disjoint. -/
 theorem clm_no_intersection_eq_sub_pair {n m : ℕ} (I J : DistinctSeq n m)
@@ -105,6 +115,64 @@ theorem clm_no_intersection_eq_sub_pair {n m : ℕ} (I J : DistinctSeq n m)
     by_contra hne₂
     exact h₂.2 (S₁ ∩ S₂) (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.inter_subset_right, hne₂⟩) hinter
   exact hne (hsub₁.symm.trans hsub₂)
+
+/-- **Section 3 Claim** (existence and uniqueness of `def:I-J-decomposition`): every pair
+`(I, J)` of distinct-element sequences admits a unique decomposition `(𝒜, B)` (up to reordering
+of `𝒜`), namely `𝒜 = minEqualSubpairs I J` and `B = univ \ ⋃ A ∈ 𝒜, A`. -/
+theorem decomposition_exists_unique {n s : ℕ} (I J : DistinctSeq n s) :
+    ∃! p : Finset (Finset (Fin s)) × Finset (Fin s), IsDecomposition I J p.1 p.2 := by
+  classical
+  let 𝒜₀ : Finset (Finset (Fin s)) := minEqualSubpairs I J
+  let B₀ : Finset (Fin s) := Finset.univ \ 𝒜₀.biUnion id
+  have hdisj : (𝒜₀ : Set (Finset (Fin s))).PairwiseDisjoint id := by
+    intro A₁ hA₁ A₂ hA₂ hne
+    have h1 : IsMinEqualSubpair I J A₁ := (Finset.mem_filter.mp hA₁).2
+    have h2 : IsMinEqualSubpair I J A₂ := (Finset.mem_filter.mp hA₂).2
+    exact clm_no_intersection_eq_sub_pair I J h1 h2 hne
+  have hmin : ∀ A ∈ 𝒜₀, IsMinEqualSubpair I J A := fun A hA ↦ (Finset.mem_filter.mp hA).2
+  have hfree : ∀ T ⊆ B₀, ¬ IsEqualSubpair I J T := by
+    intro T hTB hT
+    have hnonempty : (Finset.univ.filter fun M : Finset (Fin s) ↦
+        M ⊆ T ∧ IsEqualSubpair I J M).Nonempty :=
+      ⟨T, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Finset.Subset.rfl, hT⟩⟩
+    obtain ⟨M, hM_mem, hM_min⟩ := Finset.exists_min_image
+      (Finset.univ.filter fun M : Finset (Fin s) ↦ M ⊆ T ∧ IsEqualSubpair I J M)
+      Finset.card hnonempty
+    obtain ⟨_, hMT, hMeq⟩ := Finset.mem_filter.mp hM_mem
+    have hM_min_eq : IsMinEqualSubpair I J M := by
+      refine ⟨hMeq, fun U hUM hUeq ↦ ?_⟩
+      have hU_mem : U ∈ Finset.univ.filter fun M : Finset (Fin s) ↦
+          M ⊆ T ∧ IsEqualSubpair I J M :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hUM.subset.trans hMT, hUeq⟩
+      have hle := hM_min U hU_mem
+      have hlt := Finset.card_lt_card hUM
+      omega
+    have hM_in : M ∈ 𝒜₀ := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hM_min_eq⟩
+    obtain ⟨r, hrM⟩ := hMeq.1
+    have hrB : r ∈ B₀ := hTB (hMT hrM)
+    rw [Finset.mem_sdiff] at hrB
+    exact hrB.2 (Finset.mem_biUnion.mpr ⟨M, hM_in, hrM⟩)
+  refine ⟨⟨𝒜₀, B₀⟩, ⟨hdisj, hmin, rfl, hfree⟩, ?_⟩
+  rintro ⟨𝒜, B⟩ ⟨_, h𝒜_min, hB_eq, hB_free⟩
+  have h𝒜_eq : 𝒜 = 𝒜₀ := by
+    ext A
+    refine ⟨fun hA ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, h𝒜_min A hA⟩, fun hA ↦ ?_⟩
+    have hAmin : IsMinEqualSubpair I J A := (Finset.mem_filter.mp hA).2
+    have hnot_sub : ¬ A ⊆ Finset.univ \ 𝒜.biUnion id :=
+      fun hsub ↦ hB_free A (hB_eq ▸ hsub) hAmin.1
+    rw [Finset.not_subset] at hnot_sub
+    obtain ⟨r, hrA, hr_notB⟩ := hnot_sub
+    have hr_union : r ∈ 𝒜.biUnion id := by
+      by_contra hnu
+      exact hr_notB (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnu⟩)
+    obtain ⟨A', hA', hrA'⟩ := Finset.mem_biUnion.mp hr_union
+    have hA'min := h𝒜_min A' hA'
+    have hAA' : A = A' := by
+      by_contra hne
+      have hd := clm_no_intersection_eq_sub_pair I J hAmin hA'min hne
+      exact (Finset.disjoint_left.mp hd hrA) hrA'
+    exact hAA' ▸ hA'
+  exact Prod.ext h𝒜_eq (hB_eq.trans (by rw [h𝒜_eq]))
 
 /-- **Claim 3.9** (`clm:two-dis-ind-in-free`): If `(I, J)` of length `s ≥ 2` is free of equalities,
 there exist distinct indices `i ≠ j` such that `I i ∉ range J` and `J j ∉ range I`. -/

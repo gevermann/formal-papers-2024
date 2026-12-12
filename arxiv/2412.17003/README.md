@@ -15,9 +15,9 @@ This package formalizes the main coding-theoretic, cryptographic, and algebraic 
 
 - Equating `(n - t)`-robustness against permutations, insertions, and deletions (`SubseqRobust`) with unique secret reconstruction in anonymous Shamir's secret sharing (`clm_correcting_cond`, `cor_ano_sec_ramp`).
 - The algebraic characterization of `(n - (2k - 1))`-robustness of Reed-Solomon codes `RS_{n,k}(α)` via the `(2k - 1) × (2k - 1)` matrix `V_{I,J}(α)` (`prop_algebraic_condition`).
-- Combinatorial structure of minimal equal sub-pairs (`clm_no_intersection_eq_sub_pair`, `clm_two_dis_ind_in_free`) and the formal determinant non-vanishing theorem (`prop_formal_det_1`).
+- Combinatorial structure of minimal equal sub-pairs (`clm_no_intersection_eq_sub_pair`, `IsDecomposition`, `decomposition_exists_unique`, `clm_two_dis_ind_in_free`) and the formal determinant non-vanishing theorem (`prop_formal_det_1`).
 - Existence of robust Reed-Solomon codes over sufficiently large finite fields via the Schwartz-Zippel lemma (`sz_lemma`, `prop_existence_first_cond`, `prop_determinant_implies_robustness`, `thm_main`).
-- The explicit `k = 2` construction over cubic field extensions of fields with `char ≠ 2` (`explicitAlphaK2`, `thm_cnst_k_2`).
+- The explicit `k = 2` construction over cubic field extensions of fields with `char ≠ 2` (`explicitAlphaK2`, `thm_cnst_k_2`, `cor_cnst_k_2` over `F_{p^3}` with `q ≤ 8 * n^3`).
 - The general `k ≥ 2` explicit construction (`explicitAlphaGen`, `MasonStothersProp`, `thm_cnst_k_gen`, `cor_cnst_k_gen`).
 - Unconditional non-vacuity witnesses (`NonVacuity.lean`).
 
@@ -29,6 +29,7 @@ This package formalizes the main coding-theoretic, cryptographic, and algebraic 
 | Corollary 1.2 / 2.4 (`cor:ano-sec-ramp`) | `Papers.arxiv_2412_17003.cor_ano_sec_ramp` | `CodingAndAnonymity` |
 | Proposition 2.5 (`prop:algebraic-condition`) | `Papers.arxiv_2412_17003.prop_algebraic_condition` | `CodingAndAnonymity` |
 | Claim 3.5 (`clm:no-intersection-eq-sub-pair`) | `Papers.arxiv_2412_17003.clm_no_intersection_eq_sub_pair` | `MinimalSubpairsAndDet` |
+| Section 3 Claim (`def:I-J-decomposition` existence/uniqueness) | `Papers.arxiv_2412_17003.decomposition_exists_unique` | `MinimalSubpairsAndDet` |
 | Claim 3.9 (`clm:two-dis-ind-in-free`) | `Papers.arxiv_2412_17003.clm_two_dis_ind_in_free` | `MinimalSubpairsAndDet` |
 | Proposition 3.10 (`prop:formal-det-1`) | `Papers.arxiv_2412_17003.prop_formal_det_1` | `MinimalSubpairsAndDet` |
 | Lemma (`lem:sz-lemma`) | `Papers.arxiv_2412_17003.sz_lemma` | `SchwartzZippelAndExistence` |
@@ -36,6 +37,7 @@ This package formalizes the main coding-theoretic, cryptographic, and algebraic 
 | Proposition 4.1 (`prop:determinant-implies-robustness`) | `Papers.arxiv_2412_17003.prop_determinant_implies_robustness` | `RobustnessAndMain` |
 | Theorem 1.1 / 4.2 (`thm:main`) | `Papers.arxiv_2412_17003.thm_main` | `RobustnessAndMain` |
 | Theorem 5.2 (`thm:cnst-k-2`) | `Papers.arxiv_2412_17003.thm_cnst_k_2` | `ExplicitK2` |
+| Corollary (`cor:cnst-k-2`) | `Papers.arxiv_2412_17003.cor_cnst_k_2` | `ExplicitK2` |
 | Theorem 5.3 / Prop. 5.6 (`thm:cnst-k-gen`) | `Papers.arxiv_2412_17003.thm_cnst_k_gen` | `ExplicitGen` |
 | Corollary 2.3 (`cor:cnst-k-gen`) | `Papers.arxiv_2412_17003.cor_cnst_k_gen` | `ExplicitGen` |
 

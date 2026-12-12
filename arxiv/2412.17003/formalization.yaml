@@ -57,6 +57,9 @@ status:
     - declaration: "Papers.arxiv_2412_17003.clm_no_intersection_eq_sub_pair"
       file: "Papers/arxiv_2412_17003/MinimalSubpairsAndDet.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_2412_17003.decomposition_exists_unique"
+      file: "Papers/arxiv_2412_17003/MinimalSubpairsAndDet.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_2412_17003.clm_two_dis_ind_in_free"
       file: "Papers/arxiv_2412_17003/MinimalSubpairsAndDet.lean"
       sorry_count: 0
@@ -73,6 +76,9 @@ status:
       file: "Papers/arxiv_2412_17003/RobustnessAndMain.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_2412_17003.thm_cnst_k_2"
+      file: "Papers/arxiv_2412_17003/ExplicitK2.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2412_17003.cor_cnst_k_2"
       file: "Papers/arxiv_2412_17003/ExplicitK2.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_2412_17003.thm_cnst_k_gen"
