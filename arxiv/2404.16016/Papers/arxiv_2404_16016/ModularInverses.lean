@@ -374,7 +374,7 @@ there exists an absolute constant `C > 0` such that for all `q ≥ 3`, `0 < T < 
 symmetric-representative hypotheses with `B_I * B_J ≤ q ^ 2`, we have
 `J.card ≤ (2 * ⌊B_I * B_J / q⌋₊ + 2) * exp (C * log q / log (log q))`. -/
 theorem claim_sol_count_uniform :
-    ∃ C > (0 : ℝ), ∀ {q T : ℕ}, 3 ≤ q → 0 < T → T < q → Nat.Coprime T q →
+    ∃ C > (0 : ℝ), ∀ {q T : ℕ}, 3 ≤ q → 0 < T → T < q →
       ∀ {B_I B_J : ℝ}, 0 ≤ B_I → B_I * B_J ≤ (q : ℝ) ^ 2 →
       ∀ {I : Finset ℕ}, (∀ i ∈ I, 1 ≤ i) → (∀ i ∈ I, (i : ℝ) ≤ B_I) →
       ∀ {J : Finset ℤ}, (∀ j₀ ∈ J, 0 ≤ j₀ ∧ j₀ < q) →
@@ -385,7 +385,7 @@ theorem claim_sol_count_uniform :
             Real.exp (C * Real.log q / Real.log (Real.log q)) := by
   classical
   obtain ⟨C, hC, hWig⟩ := card_divisors_le_of_le_sq
-  refine ⟨C, hC, fun {q T} hq hT0 hTq hcop {B_I B_J} hBI hbound_sq {I} hI_pos hI_le {J}
+  refine ⟨C, hC, fun {q T} hq hT0 hTq {B_I B_J} hBI hbound_sq {I} hI_pos hI_le {J}
       hJ_range hJ_inv hJ_rep ↦ ?_⟩
   have hqpos : 0 < q := by omega
   have hqR : (0 : ℝ) < q := by exact_mod_cast hqpos
@@ -404,7 +404,7 @@ theorem claim_sol_count_uniform :
     xRangeGood.sigma fun x ↦ ((q : ℤ) * x + T).natAbs.divisors
   -- Map each `j₀ ∈ J` to `(x, i)` where `i * symmRep q (T * j₀) = q * x + T`.
   have hJ_exists : ∀ j₀ ∈ J, ∃ p ∈ target,
-      ∃ i : ℕ, p.2 = i ∧ i ∈ I ∧
+      ∃ i : ℕ, p.2 = i ∧ i ∈ I ∧ ((i : ℤ) * j₀ ≡ 1 [ZMOD q]) ∧
         (i : ℤ) * symmRep q ((T : ℤ) * j₀) = (q : ℤ) * p.1 + T := by
     intro j₀ hj₀
     obtain ⟨i, hiI, hinv⟩ := hJ_inv j₀ hj₀
@@ -488,7 +488,7 @@ theorem claim_sol_count_uniform :
           _ ≤ (q : ℝ) ^ 2 := hbound_sq
       exact_mod_cast hleR
     refine ⟨⟨x, i⟩, Finset.mem_sigma.mpr ⟨hx_good, Nat.mem_divisors.mpr ⟨hidvd, ?_⟩⟩,
-      i, rfl, hiI, hx_eq⟩
+      i, rfl, hiI, hinv, hx_eq⟩
     exact Int.natAbs_ne_zero.mpr hnz
   -- Build an injection `J → target`.
   let f : J → target := fun j₀ ↦ ⟨(hJ_exists j₀.1 j₀.2).choose, (hJ_exists j₀.1 j₀.2).choose_spec.1⟩
@@ -496,37 +496,25 @@ theorem claim_sol_count_uniform :
     intro j₁ j₂ hfeq
     have hs₁ := (hJ_exists j₁.1 j₁.2).choose_spec.2
     have hs₂ := (hJ_exists j₂.1 j₂.2).choose_spec.2
-    rcases hs₁ with ⟨i₁, hi₁_eq, hi₁I, hmul₁⟩
-    rcases hs₂ with ⟨i₂, hi₂_eq, hi₂I, hmul₂⟩
+    rcases hs₁ with ⟨i₁, hi₁_eq, _hi₁I, hinv₁, _hmul₁⟩
+    rcases hs₂ with ⟨i₂, hi₂_eq, _hi₂I, hinv₂, _hmul₂⟩
     have hpeq : (hJ_exists j₁.1 j₁.2).choose = (hJ_exists j₂.1 j₂.2).choose :=
       congrArg Subtype.val hfeq
-    have hx_eq : (hJ_exists j₁.1 j₁.2).choose.1 = (hJ_exists j₂.1 j₂.2).choose.1 :=
-      congrArg Sigma.fst hpeq
     have hi_eq : i₁ = i₂ := by
       rw [← hi₁_eq, ← hi₂_eq]
       exact congrArg Sigma.snd hpeq
     subst hi_eq
-    have hmul_eq : (i₁ : ℤ) * symmRep q ((T : ℤ) * j₁.1) =
-        (i₁ : ℤ) * symmRep q ((T : ℤ) * j₂.1) := by
-      rw [hmul₁, hmul₂, hx_eq]
-    have hi1_pos : (i₁ : ℤ) ≠ 0 := by
-      have := hI_pos i₁ hi₁I
-      omega
-    have hsym_eq : symmRep q ((T : ℤ) * j₁.1) = symmRep q ((T : ℤ) * j₂.1) :=
-      mul_left_cancel₀ hi1_pos hmul_eq
-    have hmod_T : (T : ℤ) * j₁.1 ≡ (T : ℤ) * j₂.1 [ZMOD q] := by
-      calc
-        (T : ℤ) * j₁.1 ≡ symmRep q ((T : ℤ) * j₁.1) [ZMOD q] := (symmRep_modEq q _).symm
-        _ = symmRep q ((T : ℤ) * j₂.1) := hsym_eq
-        _ ≡ (T : ℤ) * j₂.1 [ZMOD q] := symmRep_modEq q _
     have hmod_j : j₁.1 ≡ j₂.1 [ZMOD q] := by
-      have hdvd : (q : ℤ) ∣ (T : ℤ) * (j₂.1 - j₁.1) := by
-        have h := Int.modEq_iff_dvd.mp hmod_T
-        convert h using 1
-        ring
-      have hcopZ : IsCoprime (q : ℤ) (T : ℤ) :=
-        Int.isCoprime_iff_gcd_eq_one.mpr (by exact_mod_cast hcop.symm.gcd_eq_one)
-      exact Int.modEq_iff_dvd.mpr (hcopZ.dvd_of_dvd_mul_left hdvd)
+      rw [← ZMod.intCast_eq_intCast_iff]
+      have hz₁ : (i₁ : ZMod q) * (j₁.1 : ZMod q) = 1 := by
+        simpa using (ZMod.intCast_eq_intCast_iff _ _ q).mpr hinv₁
+      have hz₂ : (i₁ : ZMod q) * (j₂.1 : ZMod q) = 1 := by
+        simpa using (ZMod.intCast_eq_intCast_iff _ _ q).mpr hinv₂
+      calc
+        (j₁.1 : ZMod q) = (j₁.1 : ZMod q) * ((i₁ : ZMod q) * (j₂.1 : ZMod q)) := by
+            rw [hz₂, mul_one]
+        _ = ((i₁ : ZMod q) * (j₁.1 : ZMod q)) * (j₂.1 : ZMod q) := by ring
+        _ = (j₂.1 : ZMod q) := by rw [hz₁, one_mul]
     have hj₁ := hJ_range j₁.1 j₁.2
     have hj₂ := hJ_range j₂.1 j₂.2
     have hmod_eq : j₁.1 % q = j₂.1 % q := hmod_j
@@ -565,7 +553,7 @@ Suppose `q ≥ 3`, `0 < T < q` with `Nat.Coprime T q`, `I ⊆ [1, B_I]`, `J ⊆ 
 `|symmRep q (T * j₀)| ≤ B_J`. Let `M = ⌊(B_I * B_J : ℝ) / q⌋₊`. If `B_I * B_J ≤ q ^ 2`, then
 `J.card ≤ (2 * M + 2) * exp (C * log q / log (log q))`. -/
 theorem claim_sol_count {q T : ℕ} (hq : 3 ≤ q) (hT0 : 0 < T) (hTq : T < q)
-    (hcop : Nat.Coprime T q) {B_I B_J : ℝ} (hBI : 0 ≤ B_I)
+    (_hcop : Nat.Coprime T q) {B_I B_J : ℝ} (hBI : 0 ≤ B_I)
     (hbound_sq : B_I * B_J ≤ (q : ℝ) ^ 2)
     {I : Finset ℕ} (hI_pos : ∀ i ∈ I, 1 ≤ i) (hI_le : ∀ i ∈ I, (i : ℝ) ≤ B_I)
     {J : Finset ℤ} (hJ_range : ∀ j₀ ∈ J, 0 ≤ j₀ ∧ j₀ < q)
@@ -576,6 +564,6 @@ theorem claim_sol_count {q T : ℕ} (hq : 3 ≤ q) (hT0 : 0 < T) (hTq : T < q)
         ((2 * ⌊B_I * B_J / q⌋₊ + 2 : ℕ) : ℝ) *
           Real.exp (C * Real.log q / Real.log (Real.log q)) := by
   obtain ⟨C, hC, h⟩ := claim_sol_count_uniform
-  exact ⟨C, hC, h hq hT0 hTq hcop hBI hbound_sq hI_pos hI_le hJ_range hJ_inv hJ_rep⟩
+  exact ⟨C, hC, h hq hT0 hTq hBI hbound_sq hI_pos hI_le hJ_range hJ_inv hJ_rep⟩
 
 end Papers.arxiv_2404_16016

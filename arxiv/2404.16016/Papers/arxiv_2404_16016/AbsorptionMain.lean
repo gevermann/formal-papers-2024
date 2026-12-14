@@ -33,8 +33,6 @@ import Mathlib.Tactic.Positivity
 Formalization of Theorem 4.1 (`thm:main-count-explicit`) and Theorem 1.1 (`thm:main-count`)
 of `arXiv:2404.16016v2`:
 
-* `PrimePowerModInvHyp`: Theorem 3.1 (`thm:main`) for prime-power moduli `q` (the prime case
-  `Nat.Prime q` is proved `sorry`-free in `thm_main_prime`).
 * `limitConst_optEnt_le`: `limitConst c * n ≤ optEnt c n` for all `c > 0`, `n ≥ 1`.
 * `limitMean_riemannSum_upper`: uniform unimodal Riemann-sum upper bound on
   `∑ m ∈ Icc 1 n, optProb c m n / m`.
@@ -48,20 +46,6 @@ open Filter Finset Real MeasureTheory
 open scoped BigOperators Topology
 
 namespace Papers.arxiv_2404_16016
-
-/-- **Theorem 3.1 (`thm:main`) for prime-power moduli `q`**:
-for `δ > 0` and `0 < ε < 1`, there exists `Q` such that for every prime power `q ≥ Q` and every
-subset `I ⊆ [q^ε, 2 q^ε]` of cardinality `≥ δ q^ε` with elements coprime to `q`, every residue
-`r : ZMod q` is a sum of inverses of at most `⌊q^{ε/2}⌋` elements of `I`.
-(The prime case `Nat.Prime q` is proved `sorry`-free from `HomogeneousAPBuildHyp` in
-`thm_main_prime`.) -/
-@[expose] def PrimePowerModInvHyp : Prop :=
-  ∀ {δ ε : ℝ}, 0 < δ → 0 < ε → ε < 1 →
-    ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → IsPrimePow q →
-      ∀ I : Finset ℕ, I ⊆ Finset.Icc ⌈(q : ℝ) ^ ε⌉₊ ⌊2 * (q : ℝ) ^ ε⌋₊ →
-        (∀ i ∈ I, Nat.Coprime i q) → δ * (q : ℝ) ^ ε ≤ (I.card : ℝ) →
-        ∀ r : ZMod q, ∃ B ⊆ I, B.card ≤ ⌊(q : ℝ) ^ (ε / 2)⌋₊ ∧
-          ∑ b ∈ B, ((b : ZMod q)⁻¹) = r
 
 /-- For `c > 0` and `n ≥ 1`, the limiting entropy integral `limitConst c * n` is at most
 `optEnt c n` (since `y ↦ binEnt2 (1 / (1 + exp (c / y)))` is monotone increasing on `(0, 1]`). -/

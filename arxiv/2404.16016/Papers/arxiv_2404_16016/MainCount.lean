@@ -30,8 +30,8 @@ Formalization of Theorem 4.1 (`thm:main-count-explicit`) and Theorem 1.1 (`thm:m
 of `arXiv:2404.16016v2`:
 
 * `thm_main_count_explicit`: uniform lower bound on `egyptianCountEq n x` for
-  `ε ≤ x ≤ ξ * log n` with `n^(3/4)`-powersmooth denominator `x.den`, assuming
-  `PrimePowerModInvHyp`.
+  `ε ≤ x ≤ ξ * log n` with `(n^(1 - ε) / 2)`-powersmooth denominator `x.den`, assuming
+  `HomogeneousAPBuildHyp` (`[CFP]`).
 * `thm_main_count`: Theorem 1.1 (`thm:main-count`), matching upper and lower asymptotics for fixed
   `x : ℚ` with `x > 0`.
 -/
@@ -293,7 +293,7 @@ private lemma badSet_subset_Icc {α β : ℝ} (hβ0 : 0 < β) (hαβ_lt : α * (
 
 private lemma thm_main_count_explicit_ext
     {Q_pp L K_L n : ℕ} {α β η ε lam : ℝ} {x δ_abs' : ℚ}
-    (hβ0 : 0 < β) (hβ1 : β ≤ 1 / 4) (hα0 : 0 < α) (hα_ge : 3 / 4 ≤ α)
+    (hβ0 : 0 < β) (hβ1 : β ≤ 1 / 4) (hα0 : 0 < α) (hα_ge : 1 - ε ≤ α)
     (hη0 : 0 < η) (hη1 : η < 1) (hε : 0 < ε) (hε1 : ε < 1)
     (hL16 : 16 ≤ L) (_hLQ : Q_pp ≤ L) (hL15 : (15 : ℝ) ≤ (L : ℝ) ^ β)
     (hL_2 : (2 : ℝ) * (L : ℝ) ^ β < (L : ℝ)) (hL_inv : (1 : ℝ) / L ≤ (η * ε) / 8)
@@ -309,7 +309,7 @@ private lemma thm_main_count_explicit_ext
     (hlam_ge_min : (n : ℝ) ^ (-(1 / 24 : ℝ)) ≤ lam)
     (h_riem_eq : limitMean lam = (1 - η) * (x : ℝ))
     (hn_riem : 2 / ((n : ℝ) ^ (-(1 / 24 : ℝ)) * Real.exp 1 * n) ≤ (η * ε) / 8)
-    (hx_ge : ε ≤ (x : ℝ)) (hx_ps : IsPowersmooth ((n : ℝ) ^ (3 / 4 : ℝ)) x.den)
+    (hx_ge : ε ≤ (x : ℝ)) (hx_ps : IsPowersmooth ((n : ℝ) ^ (1 - ε) / 2) x.den)
     {U R : Finset ℕ} (hU_sub : U ⊆ Finset.Icc 1 n)
     (hU_ps : ∀ m ∈ Finset.Icc 1 n, m ∉ U → IsPowersmooth ((n : ℝ) ^ α) m)
     (hU_bad : badSet α β L n ⊆ U)
@@ -391,7 +391,10 @@ private lemma thm_main_count_explicit_ext
     refine ⟨hx_ps.1, fun p k hp hpk ↦ ?_⟩
     have hle := hx_ps.2 p k hp hpk
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
-    exact hle.trans (Real.rpow_le_rpow_of_exponent_le hn1 hα_ge)
+    have h_half : (n : ℝ) ^ (1 - ε) / 2 ≤ (n : ℝ) ^ (1 - ε) := by
+      have hnn : (0 : ℝ) ≤ (n : ℝ) ^ (1 - ε) := by positivity
+      linarith
+    exact hle.trans (h_half.trans (Real.rpow_le_rpow_of_exponent_le hn1 hα_ge))
   have hS₀_ps : ∀ m ∈ S₀, IsPowersmooth ((n : ℝ) ^ α) m := fun m hm ↦ hR_ps m (hS₀_sub hm)
   have hn_α_ge1 : (1 : ℝ) ≤ (n : ℝ) ^ α := by
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
@@ -536,13 +539,13 @@ private lemma card_le_egyptianCountEq_of_ext {n : ℕ} {x : ℚ} (C_S1 : Finset 
 
 /-- **Theorem 4.1 (`thm:main-count-explicit`)**:
 There exists an absolute constant `ξ > 0` such that for any `0 < ε < 1`, assuming
-`PrimePowerModInvHyp`, for all sufficiently large `n` and all `x : ℚ` with `ε ≤ x ≤ ξ * log n`
-whose denominator `x.den` is `n^(3/4)`-powersmooth,
+`HomogeneousAPBuildHyp` (`[CFP]`), for all sufficiently large `n` and all `x : ℚ` with
+`ε ≤ x ≤ ξ * log n` whose denominator `x.den` is `(n^(1 - ε) / 2)`-powersmooth,
 `2 ^ ((c_x - ε) * n) ≤ egyptianCountEq n x`. -/
-theorem thm_main_count_explicit (hPP : PrimePowerModInvHyp) :
+theorem thm_main_count_explicit (hCFP : HomogeneousAPBuildHyp) :
     ∃ ξ > (0 : ℝ), ∀ {ε : ℝ}, 0 < ε → ε < 1 →
       ∀ᶠ n : ℕ in atTop, ∀ x : ℚ, ε ≤ (x : ℝ) → (x : ℝ) ≤ ξ * Real.log n →
-        IsPowersmooth ((n : ℝ) ^ (3 / 4 : ℝ)) x.den →
+        IsPowersmooth ((n : ℝ) ^ (1 - ε) / 2) x.den →
         (2 : ℝ) ^ ((limitConst (limitParam x) - ε) * n) ≤ (egyptianCountEq n x : ℝ) := by
   let ξ : ℝ := 1 / (24 * (1 + Real.exp 1))
   refine ⟨ξ, by positivity, fun {ε} hε hε1 ↦ ?_⟩
@@ -555,14 +558,14 @@ theorem thm_main_count_explicit (hPP : PrimePowerModInvHyp) :
   let α : ℝ := 1 - δ_pm
   let β : ℝ := δ_pm / 2
   have hα0 : 0 < α := by dsimp [α]; linarith
-  have hα_ge : 3 / 4 ≤ α := by dsimp [α]; linarith
+  have hα_ge : 1 - ε ≤ α := by dsimp [α]; linarith
   have hα1 : α < 1 := by dsimp [α]; linarith
   have hβ0 : 0 < β := by dsimp [β]; positivity
   have hβ1 : β ≤ 1 / 4 := by dsimp [β]; linarith
   have hαβ_lt : α * (1 + β) < 1 := by
     have : α * (1 + β) = 1 - δ_pm / 2 - δ_pm ^ 2 / 2 := by dsimp [α, β]; ring
     nlinarith [sq_nonneg δ_pm]
-  obtain ⟨Q_pp, hQ_pp⟩ := hPP (δ := 1 / 3) (ε := β) (by norm_num) hβ0 (by linarith)
+  obtain ⟨Q_pp, hQ_pp⟩ := thm_main hCFP (δ := 1 / 3) (ε := β) (by norm_num) hβ0 (by linarith)
   -- Choose `L : ℕ` sufficiently large depending on `ε, η, β, Q_pp`.
   have hL_tend1 : Tendsto (fun L : ℕ ↦ (L : ℝ) ^ β) atTop atTop :=
     (tendsto_rpow_atTop hβ0).comp tendsto_natCast_atTop_atTop
@@ -934,12 +937,12 @@ theorem thm_main_count_explicit (hPP : PrimePowerModInvHyp) :
   exact h_exp_le.trans (h_ent.trans hcard_r)
 
 /-- **Theorem 1.1 (`thm:main-count`)**:
-Assuming `PrimePowerModInvHyp`, for every `x > 0` there is a unique `λ > 0` with
+Assuming `HomogeneousAPBuildHyp` (`[CFP]`), for every `x > 0` there is a unique `λ > 0` with
 `limitMean λ = x`, `c_x = limitConst λ` is strictly increasing on `(0, ∞)` with `0 < c_x < 1`,
 `c_x → 0` as `x → 0⁺`, `c_x → 1` as `x → ∞`, `egyptianCountEq n 0 = 1`, and for every `x : ℚ`
 with `x > 0` and `ε > 0`, `2 ^ ((c_x - ε) * n) ≤ egyptianCountEq n x ≤ 2 ^ ((c_x + ε) * n)` for all
 sufficiently large `n`. -/
-theorem thm_main_count (hPP : PrimePowerModInvHyp) :
+theorem thm_main_count (hCFP : HomogeneousAPBuildHyp) :
     (∀ {x : ℝ}, 0 < x → ∃! lam : ℝ, 0 < lam ∧ limitMean lam = x) ∧
     (∀ {x : ℝ}, 0 < x → 0 < limitConst (limitParam x) ∧ limitConst (limitParam x) < 1) ∧
     StrictMonoOn (fun x ↦ limitConst (limitParam x)) (Set.Ioi 0) ∧
@@ -952,7 +955,7 @@ theorem thm_main_count (hPP : PrimePowerModInvHyp) :
   have hup := thm_main_count_upper
   refine ⟨hup.1, hup.2.1, hup.2.2.1, hup.2.2.2.1, hup.2.2.2.2.1, hup.2.2.2.2.2.1,
     fun {x ε} hx hε ↦ ?_⟩
-  obtain ⟨ξ, hξ_pos, hexp⟩ := thm_main_count_explicit hPP
+  obtain ⟨ξ, hξ_pos, hexp⟩ := thm_main_count_explicit hCFP
   let ε' : ℝ := min (1 / 2) (min ε ((x : ℝ) / 2))
   have hε'_pos : 0 < ε' := by positivity
   have hε'_lt1 : ε' < 1 := (min_le_left _ _).trans_lt (by norm_num)
@@ -968,13 +971,14 @@ theorem thm_main_count (hPP : PrimePowerModInvHyp) :
     have := mul_le_mul_of_nonneg_left hn hξ_pos.le
     have heq : ξ * ((x : ℝ) / ξ) = (x : ℝ) := by field_simp [hξ_pos.ne']
     linarith
-  have hev_ps : ∀ᶠ n : ℕ in atTop, IsPowersmooth ((n : ℝ) ^ (3 / 4 : ℝ)) x.den := by
-    have htend : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (3 / 4 : ℝ)) atTop atTop :=
-      (tendsto_rpow_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop
-    filter_upwards [htend.eventually_ge_atTop (x.den : ℝ)] with n hn
+  have hev_ps : ∀ᶠ n : ℕ in atTop, IsPowersmooth ((n : ℝ) ^ (1 - ε') / 2) x.den := by
+    have htend : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (1 - ε')) atTop atTop :=
+      (tendsto_rpow_atTop (by linarith)).comp tendsto_natCast_atTop_atTop
+    filter_upwards [htend.eventually_ge_atTop (2 * (x.den : ℝ))] with n hn
     refine ⟨x.den_pos, fun p k hp hpk ↦ ?_⟩
     have hle : (p ^ k : ℝ) ≤ x.den := by exact_mod_cast Nat.le_of_dvd x.den_pos hpk
-    exact hle.trans hn
+    have hdiv : (x.den : ℝ) ≤ (n : ℝ) ^ (1 - ε') / 2 := by linarith
+    exact hle.trans hdiv
   filter_upwards [hexp hε'_pos hε'_lt1, hup.2.2.2.2.2.2 hx hε, hev_log, hev_ps] with
     n h_lo h_hi h_log h_ps
   refine ⟨?_, h_hi⟩

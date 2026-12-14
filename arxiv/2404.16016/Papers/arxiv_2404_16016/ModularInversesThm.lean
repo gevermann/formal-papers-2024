@@ -428,13 +428,13 @@ private lemma thm_main_prime_thresholds {δ ε c C : ℝ} {k : ℕ}
 
 private lemma thm_main_prime_large_dim
     {q k d s : ℕ} {δ ε c C : ℝ}
-    (hδ : 0 < δ) (hε0 : 0 < ε) (hc : 0 < c) (hq3 : 3 ≤ q) (hq_prime : Nat.Prime q)
+    (hδ : 0 < δ) (hε0 : 0 < ε) (hc : 0 < c) (hq3 : 3 ≤ q)
     (hwig_q : Real.exp (C * Real.log q / Real.log (Real.log q)) ≤ (q : ℝ) ^ (ε / 8))
     (hhalf_q : 2 * (q : ℝ) ^ ε < (q : ℝ) / 2)
     (hd2_q : (8 * (k : ℝ) * (2 / c) * (q : ℝ) ^ (ε + ε / 8)) *
         (s : ℝ) ^ (-(1 / 2 : ℝ)) + 2 * (q : ℝ) ^ (ε / 8) < δ * (q : ℝ) ^ ε / 2)
     (hs16 : (16 : ℝ) / c ^ 2 ≤ (s : ℝ)) (hs_ge1 : (1 : ℝ) ≤ (s : ℝ))
-    (h_sol_unif : ∀ {q T : ℕ}, 3 ≤ q → 0 < T → T < q → Nat.Coprime T q →
+    (h_sol_unif : ∀ {q T : ℕ}, 3 ≤ q → 0 < T → T < q →
       ∀ {B_I B_J : ℝ}, 0 ≤ B_I → B_I * B_J ≤ (q : ℝ) ^ 2 →
       ∀ {I : Finset ℕ}, (∀ i ∈ I, 1 ≤ i) → (∀ i ∈ I, (i : ℝ) ≤ B_I) →
       ∀ {J : Finset ℤ}, (∀ j₀ ∈ J, 0 ≤ j₀ ∧ j₀ < q) →
@@ -605,8 +605,6 @@ private lemma thm_main_prime_large_dim
     linarith only [mul_le_mul_of_nonneg_left hpow_bound (by norm_num : (0 : ℝ) ≤ 2), h_le2, hPu2]
   obtain ⟨T, hT0, hTq, d', hd'⟩ := lem_nbh (q := q) (k := k') (by omega) (by omega)
     (fun u ↦ P.step (e u).1) (fun u ↦ P.len (e u).1) (fun u ↦ P.len_pos (e u).1) hnbh_cond
-  have hcop_Tq : Nat.Coprime T q :=
-    ((hq_prime.coprime_iff_not_dvd).mpr (Nat.not_dvd_of_pos_of_lt hT0 hTq)).symm
   let B_J : ℝ := 2 * (k' : ℝ) * (q : ℝ) * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ)))
   have hBI_BJ : (2 * (q : ℝ) ^ ε) * B_J ≤ (q : ℝ) ^ 2 := by
     have h1 : (2 * (q : ℝ) ^ ε) * B_J / (q : ℝ) =
@@ -634,7 +632,7 @@ private lemma thm_main_prime_large_dim
     have h4 : (2 * (q : ℝ) ^ ε) * B_J / (q : ℝ) ≤ (q : ℝ) := h1 ▸ h3
     have h5 := (div_le_iff₀ hq_pos).mp h4
     simpa [sq] using h5
-  have h_sol := h_sol_unif hq3 hT0 hTq hcop_Tq (B_I := 2 * (q : ℝ) ^ ε) (B_J := B_J)
+  have h_sol := h_sol_unif hq3 hT0 hTq (B_I := 2 * (q : ℝ) ^ ε) (B_J := B_J)
     (by positivity) hBI_BJ (I := I)
     (fun i hi ↦ by
       have := (Finset.mem_Icc.mp (hI_sub hi)).1
@@ -757,13 +755,13 @@ private lemma thm_main_prime_large_dim
   have h_lt : δ * (q : ℝ) ^ ε / 2 < 3 * (δ * (q : ℝ) ^ ε) / 4 := by linarith only [hδq]
   exact absurd (hAhat_ge.trans h_contra.le) (not_le_of_gt h_lt)
 
-/-- **Theorem 3.1 (`thm:main`, `conlon_2025.tex:317-373`)** for prime moduli `q`:
-given `HomogeneousAPBuildHyp` (`[CFP]`), `δ > 0`, `0 < ε < 1`, and a sufficiently large prime `q`,
-for every subset `I ⊆ [q^ε, 2 q^ε]` of cardinality `≥ δ q^ε` with elements coprime to `q`,
+/-- **Theorem 3.1 (`thm:main`, `conlon_2025.tex:317-373`)** for prime-power moduli `q`:
+given `HomogeneousAPBuildHyp` (`[CFP]`), `δ > 0`, `0 < ε < 1`, and a sufficiently large prime power
+`q`, for every subset `I ⊆ [q^ε, 2 q^ε]` of cardinality `≥ δ q^ε` with elements coprime to `q`,
 every residue `r : ZMod q` is a sum of inverses of at most `⌊q^{ε/2}⌋` elements of `I`. -/
-theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < δ)
+theorem thm_main (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < δ)
     (hε0 : 0 < ε) (hε1 : ε < 1) :
-    ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → Nat.Prime q →
+    ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → IsPrimePow q →
       ∀ I : Finset ℕ, I ⊆ Finset.Icc ⌈(q : ℝ) ^ ε⌉₊ ⌊2 * (q : ℝ) ^ ε⌋₊ →
         (∀ i ∈ I, Nat.Coprime i q) → δ * (q : ℝ) ^ ε ≤ (I.card : ℝ) →
         ∀ r : ZMod q, ∃ B ⊆ I, B.card ≤ ⌊(q : ℝ) ^ (ε / 2)⌋₊ ∧
@@ -780,7 +778,7 @@ theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < �
   obtain ⟨c, k, hc, hk, hCFP_app⟩ := hCFP β η hβ hη0 hη1
   obtain ⟨C, hC, h_sol_unif⟩ := claim_sol_count_uniform
   obtain ⟨Q, hQ⟩ := thm_main_prime_thresholds (k := k) hδ hε0 hε1 hc hC
-  refine ⟨Q, fun q hqQ hq_prime I hI_sub hI_cop hI_card r ↦ ?_⟩
+  refine ⟨Q, fun q hqQ hq_pp I hI_sub hI_cop hI_card r ↦ ?_⟩
   obtain ⟨hq3, hwig_q, hhalf_q, hbeta_q, hslb_q, hsub_q, hcs_q, hd2_q, hd1_q, hAZ4, hs16⟩ :=
     hQ q hqQ
   let : NeZero q := ⟨by omega⟩
@@ -1024,12 +1022,48 @@ theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < �
           hd1_q.trans (mul_le_mul_of_nonneg_left hlen_big.le (by positivity))
         exact h1.trans (hQ_hom.2.2 i₀)
       have hQ_len_nat : q ≤ Q_gap.len i₀ := by exact_mod_cast hQ_len_ge
-      have hQ_step_ndvd : ¬ (q : ℤ) ∣ Q_gap.step i₀ := by
-        rw [hQ_hom.1 i₀]; exact hi₀_prop.2
       have hQ_cop : IsCoprime (Q_gap.step i₀) (q : ℤ) := by
-        have hcop_nat : Nat.Coprime (Q_gap.step i₀).natAbs q :=
-          (hq_prime.coprime_iff_not_dvd.mpr fun hdvd ↦
-            hQ_step_ndvd (Int.natCast_dvd.mpr hdvd)).symm
+        rw [hQ_hom.1 i₀]
+        rcases hq_pp with ⟨p, r, hp, hr, hpr⟩
+        have hp_nat : Nat.Prime p := Nat.prime_iff.mpr hp
+        have ha_ne : Ahat.Nonempty := Finset.card_pos.mp (by omega)
+        rcases ha_ne with ⟨a, ha⟩
+        have ha_cop : Nat.Coprime a.natAbs q := by
+          obtain ⟨m, hmA, rfl⟩ := Finset.mem_image.mp (hAhat_sub ha)
+          obtain ⟨i, hiI, rfl⟩ := Finset.mem_image.mp hmA
+          have hu : IsUnit ((invMap i : ℕ) : ZMod q) := by
+            refine isUnit_iff_exists_inv.mpr ⟨(i : ZMod q), ?_⟩
+            dsimp [invMap]
+            rw [ZMod.natCast_zmod_val, mul_comm]
+            exact ZMod.mul_inv_of_unit _ ((ZMod.isUnit_iff_coprime i q).mpr (hI_cop i hiI))
+          simpa using (ZMod.isUnit_iff_coprime (invMap i) q).mp hu
+        have hp_ndvd_a : ¬ (p : ℤ) ∣ a := by
+          intro hdvd
+          have hp_dvd_q : p ∣ q := hpr ▸ dvd_pow_self p (by omega)
+          have hp_dvd_a : p ∣ a.natAbs := Int.natCast_dvd.mp (by simpa using hdvd)
+          have hp_dvd_1 : p ∣ Nat.gcd a.natAbs q := Nat.dvd_gcd hp_dvd_a hp_dvd_q
+          rw [ha_cop] at hp_dvd_1
+          exact hp_nat.not_dvd_one hp_dvd_1
+        have hp_ndvd_step : ¬ (p : ℤ) ∣ P.step i₀ := by
+          intro hdvd
+          obtain ⟨ℓ, _, hmod⟩ := h_mod_S a ha
+          rw [hi₀_eq, Finset.sum_singleton] at hmod
+          have hp_dvd_q : (p : ℤ) ∣ (q : ℤ) := by
+            exact_mod_cast (hpr ▸ dvd_pow_self p (by omega) : p ∣ q)
+          have hq_dvd_diff :
+              (q : ℤ) ∣ a - ((ℓ i₀ : ℤ) - (ℓ₀ i₀ (Finset.mem_univ i₀) : ℤ)) * P.step i₀ :=
+            Int.modEq_iff_dvd.mp hmod.symm
+          have hp_dvd_diff :
+              (p : ℤ) ∣ a - ((ℓ i₀ : ℤ) - (ℓ₀ i₀ (Finset.mem_univ i₀) : ℤ)) * P.step i₀ :=
+            dvd_trans hp_dvd_q hq_dvd_diff
+          have hp_dvd_mul :
+              (p : ℤ) ∣ ((ℓ i₀ : ℤ) - (ℓ₀ i₀ (Finset.mem_univ i₀) : ℤ)) * P.step i₀ :=
+            dvd_mul_of_dvd_right hdvd _
+          exact hp_ndvd_a ((dvd_sub_left hp_dvd_mul).mp hp_dvd_diff)
+        have hcop_nat : Nat.Coprime (P.step i₀).natAbs q := by
+          rw [← hpr]
+          exact (hp_nat.coprime_iff_not_dvd.mpr fun hdvd ↦
+            hp_ndvd_step (Int.natCast_dvd.mpr hdvd)).symm.pow_right r
         exact Int.isCoprime_iff_gcd_eq_one.mpr (by simpa [Int.gcd] using hcop_nat)
       obtain ⟨j, hj_lt, hj_eq⟩ :=
         zmod_ap_covers (by omega) hQ_len_nat Q_gap.base (Q_gap.step i₀) hQ_cop r
@@ -1073,8 +1107,6 @@ theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < �
             2 * ((P.len i₀ : ℝ) / (q : ℝ)) = (P.len i₀ : ℝ) * (2 / (q : ℝ)) := by ring
             _ ≤ (P.len i₀ : ℝ) * 1 := mul_le_mul_of_nonneg_left h2q (Nat.cast_nonneg _)
             _ = (P.len i₀ : ℝ) := mul_one _)
-      have hcop_Tq : Nat.Coprime T q :=
-        ((hq_prime.coprime_iff_not_dvd).mpr (Nat.not_dvd_of_pos_of_lt hT0 hTq)).symm
       have hd'_abs : |(d' 0 : ℝ)| ≤ 2 := by
         have h := (hd' 0).2
         simp only [Fin.prod_univ_one, Nat.cast_one, div_one, Real.rpow_one] at h
@@ -1085,7 +1117,7 @@ theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < �
       have hBI_BJ : (2 * (q : ℝ) ^ ε) * (2 * (P.len i₀ : ℝ)) ≤ (q : ℝ) ^ 2 := by
         have hP_le : (P.len i₀ : ℝ) ≤ q := by exact_mod_cast hPlen_lt_q.le
         nlinarith [hhalf_q]
-      have h_sol := h_sol_unif hq3 hT0 hTq hcop_Tq (B_I := 2 * (q : ℝ) ^ ε)
+      have h_sol := h_sol_unif hq3 hT0 hTq (B_I := 2 * (q : ℝ) ^ ε)
         (B_J := 2 * (P.len i₀ : ℝ)) (by positivity) hBI_BJ (I := I)
         (fun i hi ↦ by
           have := (Finset.mem_Icc.mp (hI_sub hi)).1
@@ -1176,10 +1208,10 @@ theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < �
       have : (1 : ℝ) < (A_Z.card : ℝ) ^ η :=
         Real.one_lt_rpow (by linarith only [hAZ4, hAZ_card_ge]) hη0
       linarith only [hs_eta, this]
-    exact False.elim (thm_main_prime_large_dim hδ hε0 hc hq3 hq_prime hwig_q hhalf_q hd2_q hs16
+    exact False.elim (thm_main_prime_large_dim hδ hε0 hc hq3 hwig_q hhalf_q hd2_q hs16
       hs_ge1
-      (fun {q' T'} h1 h2 h3 h4 {BI BJ} h5 h6 {I'} h7 h8 {J'} h9 h10 h11 ↦
-        h_sol_unif h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11)
+      (fun {q' T'} h1 h2 h3 {BI BJ} h5 h6 {I'} h7 h8 {J'} h9 h10 h11 ↦
+        h_sol_unif h1 h2 h3 h5 h6 h7 h8 h9 h10 h11)
       hI_sub hI_cop hAZ_sub hAZ_lt hAZ_card_ge hAZ_card_le hAhat_sub hAhat_ge
       (fun j₀ hj₀ ↦ by
         obtain ⟨m, hmA, rfl⟩ := Finset.mem_image.mp (hAhat_sub hj₀)
@@ -1191,5 +1223,17 @@ theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < �
         rw [ZMod.natCast_zmod_val]
         exact ZMod.mul_inv_of_unit _ ((ZMod.isUnit_iff_coprime i q).mpr (hI_cop i hiI)))
       hd_le hA'_sub hQ_hom hQ_sums rfl hS_ge2 hℓ₀_lt h_mod_S)
+
+/-- **Theorem 3.1 (`thm:main`, `conlon_2025.tex:317-373`)** for prime moduli `q` (special case
+of `thm_main`). -/
+theorem thm_main_prime (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < δ)
+    (hε0 : 0 < ε) (hε1 : ε < 1) :
+    ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → Nat.Prime q →
+      ∀ I : Finset ℕ, I ⊆ Finset.Icc ⌈(q : ℝ) ^ ε⌉₊ ⌊2 * (q : ℝ) ^ ε⌋₊ →
+        (∀ i ∈ I, Nat.Coprime i q) → δ * (q : ℝ) ^ ε ≤ (I.card : ℝ) →
+        ∀ r : ZMod q, ∃ B ⊆ I, B.card ≤ ⌊(q : ℝ) ^ (ε / 2)⌋₊ ∧
+          ∑ b ∈ B, ((b : ZMod q)⁻¹) = r := by
+  obtain ⟨Q, hQ⟩ := thm_main hCFP hδ hε0 hε1
+  exact ⟨Q, fun q hq hqp ↦ hQ q hq hqp.isPrimePow⟩
 
 end Papers.arxiv_2404_16016

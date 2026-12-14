@@ -930,7 +930,7 @@ private lemma finset_lcm_factorization_lt {p k : ℕ} (hk : 0 < k) (S : Finset �
             (fun x hx ↦ hS_lt x (Finset.mem_insert_of_mem hx)))
 
 /-- Inductive prime-power absorption loop (`L < q ≤ M`): eliminates all prime powers `> L` from
-`r.den` using `PrimePowerModInvHyp` and `claim_absorption_step`. -/
+`r.den` using `thm_main` and `claim_absorption_step`. -/
 lemma absorb_primePowers {β : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1 / 4)
     {L : ℕ} (hL16 : 16 ≤ L) (hL15 : (15 : ℝ) ≤ (L : ℝ) ^ β)
     (hL_2 : (2 : ℝ) * (L : ℝ) ^ β < L)

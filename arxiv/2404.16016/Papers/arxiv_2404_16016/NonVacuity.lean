@@ -39,8 +39,10 @@ totalizations:
   `lem_nbh` (including `b₁ ≤ 7`).
 * `claim_absorption_step_hyps`: `ε = 1, L = 2, Q = {3}, B 3 = {3}` satisfies
   `claim_absorption_step`.
-* `thm_main_count_explicit_den_witness`: `(1/2 : ℚ).den = 2` is `16^(3/4)`-powersmooth (`2 ≤ 8`).
-* `main_theorems_witness`: `thm_main_prime` and `thm_main_count` are jointly instantiated.
+* `thm_main_count_explicit_den_witness`: `(1/2 : ℚ).den = 2` is `(16^(1 - 1/4) / 2)`-powersmooth
+  (`2 ≤ 4`).
+* `thm_main_hyps`: `q = 9`, `δ = 1/2`, `ε = 1/2`, `I = {4, 5}` satisfies all hypotheses of
+  `thm_main` (including `IsPrimePow 9`).
 -/
 
 public section
@@ -150,34 +152,40 @@ theorem claim_absorption_step_hyps :
         exact Real.one_le_sqrt.mpr (by norm_num)
       simpa using h3
 
-/-- `(1 / 2 : ℚ)` has `16^(3/4)`-powersmooth denominator (`2 ≤ 8`),
+/-- `(1 / 2 : ℚ)` has `(16^(1 - 1/4) / 2)`-powersmooth denominator (`2 ≤ 4`),
 witnessing `thm_main_count_explicit`. -/
 theorem thm_main_count_explicit_den_witness :
-    IsPowersmooth ((16 : ℝ) ^ (3 / 4 : ℝ)) (1 / 2 : ℚ).den := by
+    IsPowersmooth ((16 : ℝ) ^ (1 - (1 / 4 : ℝ)) / 2) (1 / 2 : ℚ).den := by
   have hden : (1 / 2 : ℚ).den = 2 := by norm_num
   rw [hden]
   refine ⟨by decide, fun p k hp hdvd ↦ ?_⟩
   have hpk_le : p ^ k ≤ 2 := Nat.le_of_dvd (by decide) hdvd
-  have h8 : (2 : ℝ) ≤ (16 : ℝ) ^ (3 / 4 : ℝ) := by
+  have h4 : (2 : ℝ) ≤ (16 : ℝ) ^ (1 - (1 / 4 : ℝ)) / 2 := by
     have h16 : (16 : ℝ) = (2 : ℝ) ^ (4 : ℝ) := by norm_num
-    rw [h16, ← Real.rpow_mul (by norm_num)]
+    rw [show (1 - (1 / 4 : ℝ)) = 3 / 4 by norm_num, h16, ← Real.rpow_mul (by norm_num)]
     norm_num
-  exact le_trans (by exact_mod_cast hpk_le) h8
+  exact le_trans (by exact_mod_cast hpk_le) h4
 
-/-- Type-level witness bundling `thm_main_prime` and `thm_main_count`. -/
-theorem main_theorems_witness :
-    Nonempty (HomogeneousAPBuildHyp →
-      ∀ {δ ε : ℝ}, 0 < δ → 0 < ε → ε < 1 →
-        ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → Nat.Prime q →
-          ∀ I : Finset ℕ, I ⊆ Finset.Icc ⌈(q : ℝ) ^ ε⌉₊ ⌊2 * (q : ℝ) ^ ε⌋₊ →
-            (∀ i ∈ I, Nat.Coprime i q) → δ * (q : ℝ) ^ ε ≤ (I.card : ℝ) →
-            ∀ r : ZMod q, ∃ B ⊆ I, B.card ≤ ⌊(q : ℝ) ^ (ε / 2)⌋₊ ∧
-              ∑ b ∈ B, ((b : ZMod q)⁻¹) = r) ∧
-    Nonempty (PrimePowerModInvHyp →
-      ∀ {x : ℚ} {ε : ℝ}, 0 < x → 0 < ε → Filter.atTop.Eventually fun n : ℕ ↦
-        (2 : ℝ) ^ ((limitConst (limitParam x) - ε) * n) ≤ (egyptianCountEq n x : ℝ) ∧
-          (egyptianCountEq n x : ℝ) ≤ (2 : ℝ) ^ ((limitConst (limitParam x) + ε) * n)) := by
-  refine ⟨⟨fun hHAP {δ ε} hδ hε0 hε1 ↦ thm_main_prime hHAP hδ hε0 hε1⟩,
-    ⟨fun hPP {x ε} hx hε ↦ (thm_main_count hPP).2.2.2.2.2.2 hx hε⟩⟩
+/-- Joint hypotheses of `thm_main` hold for `δ = 1/2, ε = 1/2, q = 9, I = {4, 5}`
+(`IsPrimePow 9`, `{4, 5} ⊆ [3, 6]`, coprime to `9`, `2 ≥ 3 / 2`). -/
+theorem thm_main_hyps :
+    (0 : ℝ) < 1 / 2 ∧ (1 / 2 : ℝ) < 1 ∧ IsPrimePow 9 ∧
+      ({4, 5} : Finset ℕ) ⊆ Finset.Icc ⌈(9 : ℝ) ^ (1 / 2 : ℝ)⌉₊ ⌊2 * (9 : ℝ) ^ (1 / 2 : ℝ)⌋₊ ∧
+      (∀ i ∈ ({4, 5} : Finset ℕ), Nat.Coprime i 9) ∧
+      (1 / 2 : ℝ) * (9 : ℝ) ^ (1 / 2 : ℝ) ≤ (({4, 5} : Finset ℕ).card : ℝ) := by
+  have h9 : (9 : ℝ) ^ (1 / 2 : ℝ) = 3 := by
+    rw [← Real.sqrt_eq_rpow, show (9 : ℝ) = 3 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  refine ⟨by norm_num, by norm_num, ⟨3, 2, Nat.prime_three.prime, by decide, by norm_num⟩,
+    ?_, ?_, ?_⟩
+  · rw [h9, show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Nat.ceil_natCast,
+      show 2 * ((3 : ℕ) : ℝ) = ((6 : ℕ) : ℝ) by norm_num, Nat.floor_natCast]
+    decide
+  · intro i hi
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+    rcases hi with rfl | rfl <;> decide
+  · rw [h9]
+    have hcard : ({4, 5} : Finset ℕ).card = 2 := by decide
+    rw [hcard]
+    norm_num
 
 end Papers.arxiv_2404_16016
