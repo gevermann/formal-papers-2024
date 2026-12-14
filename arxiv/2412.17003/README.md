@@ -26,13 +26,15 @@ This package formalizes the main coding-theoretic, cryptographic, and algebraic 
 | Source Result | Lean Declaration | Module |
 | :--- | :--- | :--- |
 | Claim 2.3 (`clm:correcting-cond`) | `Papers.arxiv_2412_17003.clm_correcting_cond` | `CodingAndAnonymity` |
-| Corollary 1.2 / 2.4 (`cor:ano-sec-ramp`) | `Papers.arxiv_2412_17003.cor_ano_sec_ramp` | `CodingAndAnonymity` |
+| Corollary 1.13 / 1.18 (reduction) | `Papers.arxiv_2412_17003.cor_ano_sec_ramp` | `CodingAndAnonymity` |
+| Corollary 1.13 / 1.18 (`cor:ano-sec-ramp`, existential) | `Papers.arxiv_2412_17003.cor_ano_sec_ramp_exists` | `RobustnessAndMain` |
 | Proposition 2.5 (`prop:algebraic-condition`) | `Papers.arxiv_2412_17003.prop_algebraic_condition` | `CodingAndAnonymity` |
 | Claim 3.5 (`clm:no-intersection-eq-sub-pair`) | `Papers.arxiv_2412_17003.clm_no_intersection_eq_sub_pair` | `MinimalSubpairsAndDet` |
 | Section 3 Claim (`def:I-J-decomposition` existence/uniqueness) | `Papers.arxiv_2412_17003.decomposition_exists_unique` | `MinimalSubpairsAndDet` |
 | Claim 3.9 (`clm:two-dis-ind-in-free`) | `Papers.arxiv_2412_17003.clm_two_dis_ind_in_free` | `MinimalSubpairsAndDet` |
 | Proposition 3.10 (`prop:formal-det-1`) | `Papers.arxiv_2412_17003.prop_formal_det_1` | `MinimalSubpairsAndDet` |
 | Lemma (`lem:sz-lemma`) | `Papers.arxiv_2412_17003.sz_lemma` | `SchwartzZippelAndExistence` |
+| Proposition 3.11 (`prop:existance-first-cond`, 99% count) | `Papers.arxiv_2412_17003.prop_existence_first_cond_count` | `SchwartzZippelAndExistence` |
 | Proposition 3.11 (`prop:existance-first-cond`) | `Papers.arxiv_2412_17003.prop_existence_first_cond` | `SchwartzZippelAndExistence` |
 | Proposition 4.1 (`prop:determinant-implies-robustness`) | `Papers.arxiv_2412_17003.prop_determinant_implies_robustness` | `RobustnessAndMain` |
 | Theorem 1.1 / 4.2 (`thm:main`) | `Papers.arxiv_2412_17003.thm_main` | `RobustnessAndMain` |

@@ -6,6 +6,15 @@ Source: Roni Con, arXiv:2412.17003v3 (CC-BY-4.0)
 -/
 module
 
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Roni Con, "Anonymous Shamir's
+   Secret Sharing via Reed-Solomon Codes Against Permutations, Insertions, and Deletions",
+   arXiv:2412.17003v3, 2024. Original paper copyright (c) 2024 Roni Con, licensed under
+   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties.
+   Modifications: mathematical statements and proofs translated and formalized in Lean 4;
+   no endorsement by the original author is implied. See README.md.
+-/
+
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -863,6 +872,150 @@ theorem thm_main {F : Type*} [Field F] [Fintype F]
     exact hbound.trans hq
   obtain ⟨α, hα⟩ := prop_existence_first_cond hk hkn hq'
   exact ⟨α, prop_determinant_implies_robustness (by omega) hkn α hα⟩
+
+/-- **Corollary 1.13 / 1.18 (existential form)** (`cor:ano-sec-ramp`): For any `k ≥ 1`,
+`n ≥ 2k - 1`, and any finite field `F` of size `q ≥ 200 * (C(n, 2k - 1) * (2k)!)^2`, there exists
+an evaluation vector `α : Fin n ↪ F` such that Shamir's scheme `shamirShare α k` is a fully
+anonymous `(k - 1, 2k - 1, n)` ramp secret-sharing scheme over `F`. -/
+theorem cor_ano_sec_ramp_exists {F : Type*} [Field F] [Fintype F] [DecidableEq F]
+    {n k : ℕ} (hk : 1 ≤ k) (hkn : 2 * k - 1 ≤ n)
+    (hq : 200 * (Nat.choose n (2 * k - 1) * Nat.factorial (2 * k)) ^ 2 ≤ Fintype.card F) :
+    ∃ α : Fin n ↪ F,
+      (∀ (s : F) {ℓ : ℕ} (_hℓ : ℓ ≤ k - 1) (I : DistinctSeq n ℓ) (v : Fin ℓ → F),
+        (Finset.univ.filter fun c : Fin (k - 1) → F ↦
+          (fun j ↦ shamirShare α k s c (I j)) = v).card =
+            Fintype.card F ^ (k - 1 - ℓ)) ∧
+      (∀ {s₁ s₂ : F} {c₁ c₂ : Fin (k - 1) → F} {A B : DistinctSeq n (2 * k - 1)},
+        (fun j ↦ shamirShare α k s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare α k s₂ c₂ (B j)) →
+        s₁ = s₂) := by
+  classical
+  have hn_lt_q : n < Fintype.card F := by
+    by_cases heq : n = 2 * k - 1
+    · have hch : 1 ≤ Nat.choose n (2 * k - 1) := Nat.choose_pos hkn
+      have hfac : n < Nat.factorial (2 * k) := by
+        have h2k_le : 2 * k ≤ Nat.factorial (2 * k) := Nat.self_le_factorial (2 * k)
+        omega
+      have hsq : Nat.factorial (2 * k) ≤
+          (Nat.choose n (2 * k - 1) * Nat.factorial (2 * k)) ^ 2 := by
+        have h1 : 1 ≤ Nat.choose n (2 * k - 1) * Nat.factorial (2 * k) :=
+          Nat.mul_pos hch (Nat.factorial_pos _)
+        calc Nat.factorial (2 * k)
+            ≤ Nat.choose n (2 * k - 1) * Nat.factorial (2 * k) :=
+              Nat.le_mul_of_pos_left _ hch
+          _ ≤ (Nat.choose n (2 * k - 1) * Nat.factorial (2 * k)) ^ 2 := by
+              rw [sq]; exact Nat.le_mul_of_pos_right _ h1
+      omega
+    · have hlt : 2 * k - 1 < n := lt_of_le_of_ne hkn (Ne.symm heq)
+      have hn_le_prod : n ≤ Nat.choose n (2 * k - 1) * Nat.factorial (2 * k) := by
+        have h1 : 1 ≤ Nat.choose (n - 1) (2 * k - 2) := Nat.choose_pos (by omega)
+        have h2 : (2 * k - 1) * Nat.choose n (2 * k - 1) = n * Nat.choose (n - 1) (2 * k - 2) := by
+          have := Nat.add_one_mul_choose_eq (n - 1) (2 * k - 2)
+          rw [show n - 1 + 1 = n by omega, show 2 * k - 2 + 1 = 2 * k - 1 by omega] at this
+          linarith
+        have h3 : 2 * k - 1 ≤ Nat.factorial (2 * k) := by
+          have := Nat.self_le_factorial (2 * k); omega
+        calc n ≤ n * Nat.choose (n - 1) (2 * k - 2) := Nat.le_mul_of_pos_right _ h1
+          _ = (2 * k - 1) * Nat.choose n (2 * k - 1) := h2.symm
+          _ ≤ Nat.factorial (2 * k) * Nat.choose n (2 * k - 1) := Nat.mul_le_mul_right _ h3
+          _ = Nat.choose n (2 * k - 1) * Nat.factorial (2 * k) := mul_comm _ _
+      have hpos_prod : 1 ≤ Nat.choose n (2 * k - 1) * Nat.factorial (2 * k) :=
+        Nat.mul_pos (Nat.choose_pos hkn) (Nat.factorial_pos _)
+      have hsq : Nat.choose n (2 * k - 1) * Nat.factorial (2 * k) ≤
+          (Nat.choose n (2 * k - 1) * Nat.factorial (2 * k)) ^ 2 := by
+        rw [sq]; exact Nat.le_mul_of_pos_right _ hpos_prod
+      omega
+  by_cases hk1 : k = 1
+  · subst hk1
+    have hcard_er : n ≤ (Finset.univ.erase (0 : F)).card := by
+      rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
+      omega
+    obtain ⟨S, hS_sub, hS_card⟩ := Finset.exists_subset_card_eq hcard_er
+    let e : Fin n ≃ S := Fintype.equivOfCardEq (by simp [Fintype.card_coe, hS_card])
+    let α : Fin n ↪ F :=
+      ⟨fun i ↦ (e i).1, fun a b hab ↦ e.injective (Subtype.ext hab)⟩
+    have hα0 : ∀ i, α i ≠ 0 := fun i h0 ↦ by
+      have hm := hS_sub (e i).2
+      change (e i).1 = 0 at h0
+      rw [h0] at hm
+      exact (Finset.mem_erase.mp hm).1 rfl
+    have hrob : SubseqRobust (rsCode α 1) (n - (2 * 1 - 1)) := by
+      intro c hc c' hc' hne I J heq
+      rcases hc with ⟨p, hp_deg, hp_eval⟩
+      rcases hc' with ⟨q, hq_deg, hq_eval⟩
+      have hp_const : p = Polynomial.C (p.coeff 0) :=
+        Polynomial.eq_C_of_natDegree_eq_zero (by
+          by_cases hp0 : p = 0
+          · simp [hp0]
+          · have hd := (Polynomial.natDegree_lt_iff_degree_lt hp0).mpr hp_deg
+            omega)
+      have hq_const : q = Polynomial.C (q.coeff 0) :=
+        Polynomial.eq_C_of_natDegree_eq_zero (by
+          by_cases hq0 : q = 0
+          · simp [hq0]
+          · have hd := (Polynomial.natDegree_lt_iff_degree_lt hq0).mpr hq_deg
+            omega)
+      have h0 : p.coeff 0 = q.coeff 0 := by
+        have hs := congrFun heq ⟨0, by omega⟩
+        rw [hp_eval, hq_eval, hp_const, hq_const] at hs
+        simpa using hs
+      apply hne
+      ext i
+      rw [hp_eval i, hq_eval i, hp_const, hq_const, h0]
+    exact ⟨α, cor_ano_sec_ramp hk hkn α hα0 hrob⟩
+  · have hk2 : 2 ≤ k := by omega
+    obtain ⟨α₀, hrob₀⟩ := thm_main hk2 hkn hq
+    let bad : Finset F := Finset.univ.image (fun i : Fin n ↦ -α₀ i)
+    have hbad_lt : bad.card < (Finset.univ : Finset F).card := by
+      calc bad.card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_image_le
+        _ = n := Finset.card_fin n
+        _ < Fintype.card F := hn_lt_q
+        _ = (Finset.univ : Finset F).card := (Finset.card_univ).symm
+    obtain ⟨s, hs⟩ : (Finset.univ \ bad).Nonempty := Finset.nonempty_of_ne_empty (by
+      intro hemp
+      have hsub : (Finset.univ : Finset F) ⊆ bad := Finset.sdiff_eq_empty_iff_subset.mp hemp
+      have := Finset.card_le_card hsub
+      omega)
+    have hs_mem : ∀ i : Fin n, α₀ i + s ≠ 0 := by
+      intro i h0
+      have himg : -α₀ i ∈ bad := Finset.mem_image_of_mem _ (Finset.mem_univ i)
+      have heq : s = -α₀ i := eq_neg_of_add_eq_zero_right h0
+      rw [← heq] at himg
+      exact (Finset.mem_sdiff.mp hs).2 himg
+    let α : Fin n ↪ F :=
+      ⟨fun i ↦ α₀ i + s, fun a b hab ↦ α₀.injective (add_right_cancel hab)⟩
+    have hrs_eq : rsCode α k = rsCode α₀ k := by
+      have hshift : ∀ (c : F) (α₁ : Fin n ↪ F) (v : Fin n → F),
+          v ∈ rsCode (⟨fun i ↦ α₁ i + c, fun a b h ↦ α₁.injective (add_right_cancel h)⟩) k →
+          v ∈ rsCode α₁ k := by
+        rintro c α₁ v ⟨p, hp_deg, hp_eval⟩
+        refine ⟨p.comp (Polynomial.X + Polynomial.C c), ?_, fun i ↦ ?_⟩
+        · by_cases hpc0 : p.comp (Polynomial.X + Polynomial.C c) = 0
+          · simp [hpc0]
+          · have hp0 : p ≠ 0 := fun h0 ↦ hpc0 (by simp [h0])
+            have hle : (p.comp (Polynomial.X + Polynomial.C c)).natDegree ≤ p.natDegree := by
+              calc (p.comp (Polynomial.X + Polynomial.C c)).natDegree
+                  ≤ p.natDegree * (Polynomial.X + Polynomial.C c).natDegree :=
+                    Polynomial.natDegree_comp_le
+                _ = p.natDegree * 1 := by rw [Polynomial.natDegree_X_add_C]
+                _ = p.natDegree := mul_one _
+            rw [Polynomial.degree_eq_natDegree hpc0]
+            exact_mod_cast hle.trans_lt ((Polynomial.natDegree_lt_iff_degree_lt hp0).mpr hp_deg)
+        · rw [hp_eval, Polynomial.eval_comp]; simp; rfl
+      ext v
+      constructor
+      · exact hshift s α₀ v
+      · intro hv
+        have hshift_back := hshift (-s) α v
+        have hα_neg : (⟨fun i ↦ α i + (-s),
+            fun a b h ↦ α.injective (add_right_cancel h)⟩ : Fin n ↪ F) = α₀ := by
+          ext i; change (α₀ i + s) + -s = α₀ i; ring
+        rw [hα_neg] at hshift_back
+        exact hshift_back hv
+    have hrob : SubseqRobust (rsCode α k) (n - (2 * k - 1)) := by
+      rw [hrs_eq]
+      exact hrob₀
+    exact ⟨α, cor_ano_sec_ramp hk hkn α hs_mem hrob⟩
 
 end
 

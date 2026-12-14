@@ -9,7 +9,7 @@ module
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Roni Con, "Anonymous Shamir's
    Secret Sharing via Reed-Solomon Codes Against Permutations, Insertions, and Deletions",
-   arXiv:2412.17003v3, 2025. Original paper copyright (c) 2025 Roni Con, licensed under
+   arXiv:2412.17003v3, 2024. Original paper copyright (c) 2024 Roni Con, licensed under
    CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties.
    Modifications: mathematical statements and proofs translated and formalized in Lean 4;
    no endorsement by the original author is implied. See README.md.
@@ -63,41 +63,177 @@ abbrev DistinctSeq (n ℓ : ℕ) := Fin ℓ ↪ Fin n
     Set (Fin n → F) :=
   {c | ∃ f : Polynomial F, f.degree < (k : WithBot ℕ) ∧ ∀ i : Fin n, c i = f.eval (α i)}
 
-/-- A code `C ⊆ Fin n → α` is robust against the `t`-permutation-insdel adversary if no two
-distinct codewords admit permutations `π, π'` with a common subsequence of length `n - t`,
-equivalently: for all distinct `c, c' ∈ C` and `I, J : DistinctSeq n (n - t)`, `c ∘ I ≠ c' ∘ J`. -/
+/-- `InsdelReach x y t` holds if `y` can be obtained from `x` by at most `t` single-symbol
+insertions or deletions. -/
+inductive InsdelReach {α : Type*} : List α → List α → ℕ → Prop
+  | refl (x : List α) (t : ℕ) : InsdelReach x x t
+  | del (l r : List α) (a : α) (y : List α) (t : ℕ) :
+      InsdelReach (l ++ r) y t → InsdelReach (l ++ a :: r) y (t + 1)
+  | ins (l r : List α) (a : α) (y : List α) (t : ℕ) :
+      InsdelReach (l ++ a :: r) y t → InsdelReach (l ++ r) y (t + 1)
+
+private lemma insdelReach_cons {α : Type*} (a : α) {x y : List α} {t : ℕ}
+    (h : InsdelReach x y t) : InsdelReach (a :: x) (a :: y) t := by
+  induction h with
+  | refl x t => exact InsdelReach.refl (a :: x) t
+  | del l r b y t _ ih => exact InsdelReach.del (a :: l) r b (a :: y) t ih
+  | ins l r b y t _ ih => exact InsdelReach.ins (a :: l) r b (a :: y) t ih
+
+private lemma sublist_insdelReach {α : Type*} {w x : List α} (h : List.Sublist w x) :
+    InsdelReach x w (x.length - w.length) := by
+  induction h with
+  | slnil => exact InsdelReach.refl [] 0
+  | @cons l₁ l₂ a h ih =>
+    have hle : l₁.length ≤ l₂.length := h.length_le
+    rw [List.length_cons, show l₂.length + 1 - l₁.length = (l₂.length - l₁.length) + 1 by omega]
+    exact InsdelReach.del [] l₂ a l₁ _ ih
+  | @cons_cons l₁ l₂ a _ ih =>
+    simpa using insdelReach_cons a ih
+
+private lemma insdelReach_mono {α : Type*} {x y : List α} {t t' : ℕ}
+    (h : InsdelReach x y t) (hle : t ≤ t') : InsdelReach x y t' := by
+  induction h generalizing t' with
+  | refl x _ => exact InsdelReach.refl x t'
+  | del l r a y t _ ih =>
+    obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le' hle
+    rw [show u + (t + 1) = (u + t) + 1 by omega]
+    exact InsdelReach.del l r a y (u + t) (ih (by omega))
+  | ins l r a y t _ ih =>
+    obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le' hle
+    rw [show u + (t + 1) = (u + t) + 1 by omega]
+    exact InsdelReach.ins l r a y (u + t) (ih (by omega))
+
+private lemma sublist_append_cons {α : Type*} {z l r : List α} {a : α}
+    (h : List.Sublist z (l ++ a :: r)) :
+    List.Sublist z (l ++ r) ∨
+      ∃ z₁ z₂, z = z₁ ++ a :: z₂ ∧ List.Sublist z₁ l ∧ List.Sublist z₂ r := by
+  induction l generalizing z with
+  | nil =>
+    simp only [List.nil_append] at h ⊢
+    cases h with
+    | cons _ h' => exact Or.inl h'
+    | cons_cons _ h' => exact Or.inr ⟨[], _, rfl, List.Sublist.refl [], h'⟩
+  | cons b l' ih =>
+    simp only [List.cons_append] at h ⊢
+    cases h with
+    | cons _ h' =>
+      rcases ih h' with hl | ⟨z₁, z₂, rfl, h1, h2⟩
+      · exact Or.inl (List.Sublist.cons b hl)
+      · exact Or.inr ⟨z₁, z₂, rfl, List.Sublist.cons b h1, h2⟩
+    | cons_cons _ h' =>
+      rcases ih h' with hl | ⟨z₁, z₂, rfl, h1, h2⟩
+      · exact Or.inl (List.Sublist.cons_cons b hl)
+      · exact Or.inr ⟨b :: z₁, z₂, rfl, List.Sublist.cons_cons b h1, h2⟩
+
+private lemma insdelReach_sublist {α : Type*} {x y : List α} {t : ℕ}
+    (h : InsdelReach x y t) :
+    ∃ (d i : ℕ) (z : List α), d + i ≤ t ∧ List.Sublist z x ∧ List.Sublist z y ∧
+      z.length + d = x.length ∧ z.length + i = y.length := by
+  induction h with
+  | refl x _ => exact ⟨0, 0, x, Nat.zero_le _, List.Sublist.refl x, List.Sublist.refl x, rfl, rfl⟩
+  | del l r a y t _ ih =>
+    obtain ⟨d, i, z, hdi, hzx, hzy, hlx, hly⟩ := ih
+    have hsub : List.Sublist (l ++ r) (l ++ a :: r) :=
+      List.Sublist.append_left (List.Sublist.cons a (List.Sublist.refl r)) l
+    refine ⟨d + 1, i, z, by omega, hzx.trans hsub, hzy, ?_, hly⟩
+    simp only [List.length_append, List.length_cons] at hlx ⊢
+    omega
+  | ins l r a y t _ ih =>
+    obtain ⟨d, i, z, hdi, hzx, hzy, hlx, hly⟩ := ih
+    rcases sublist_append_cons hzx with hzl | ⟨z₁, z₂, rfl, hz1, hz2⟩
+    · have hlen : z.length ≤ (l ++ r).length := hzl.length_le
+      simp only [List.length_append, List.length_cons] at hlx hlen
+      refine ⟨d - 1, i, z, by omega, hzl, hzy, ?_, hly⟩
+      simp only [List.length_append]
+      omega
+    · refine ⟨d, i + 1, z₁ ++ z₂, by omega, List.Sublist.append hz1 hz2, ?_, ?_, ?_⟩
+      · have hsub : List.Sublist (z₁ ++ z₂) (z₁ ++ a :: z₂) :=
+          List.Sublist.append_left (List.Sublist.cons a (List.Sublist.refl z₂)) z₁
+        exact hsub.trans hzy
+      · simp only [List.length_append, List.length_cons] at hlx ⊢
+        omega
+      · simp only [List.length_append, List.length_cons] at hly ⊢
+        omega
+
+private lemma common_sublist_of_two_sublists {α : Type*} {y z₁ z₂ : List α}
+    (h1 : List.Sublist z₁ y) (h2 : List.Sublist z₂ y) :
+    ∃ w : List α, List.Sublist w z₁ ∧ List.Sublist w z₂ ∧
+      z₁.length + z₂.length ≤ w.length + y.length := by
+  induction y generalizing z₁ z₂ with
+  | nil =>
+    rw [List.sublist_nil.mp h1, List.sublist_nil.mp h2]
+    exact ⟨[], List.Sublist.refl [], List.Sublist.refl [], by simp⟩
+  | cons b y' ih =>
+    cases h1 with
+    | cons _ h1' =>
+      have h2' : ∃ z₂', List.Sublist z₂' z₂ ∧ List.Sublist z₂' y' ∧ z₂.length ≤ z₂'.length + 1 := by
+        cases h2 with
+        | cons _ h2a => exact ⟨z₂, List.Sublist.refl _, h2a, by omega⟩
+        | @cons_cons z₂' _ _ h2a =>
+          exact ⟨z₂', List.Sublist.cons b (List.Sublist.refl _), h2a, by simp⟩
+      obtain ⟨z₂', hz2'2, hz2'y, hlen2⟩ := h2'
+      obtain ⟨w, hw1, hw2', hwlen⟩ := ih h1' hz2'y
+      exact ⟨w, hw1, hw2'.trans hz2'2, by simp only [List.length_cons]; omega⟩
+    | @cons_cons z₁' _ _ h1' =>
+      cases h2 with
+      | cons _ h2' =>
+        obtain ⟨w, hw1', hw2, hwlen⟩ := ih (h1'.trans (List.Sublist.refl _)) h2'
+        exact ⟨w, hw1'.trans (List.Sublist.cons b (List.Sublist.refl _)), hw2,
+          by simp only [List.length_cons]; omega⟩
+      | @cons_cons z₂' _ _ h2' =>
+        obtain ⟨w, hw1', hw2', hwlen⟩ := ih h1' h2'
+        exact ⟨b :: w, List.Sublist.cons_cons b hw1', List.Sublist.cons_cons b hw2',
+          by simp only [List.length_cons]; omega⟩
+
+private lemma sublist_map_exists {α β : Type*} {w : List α} {l : List β} {f : β → α}
+    (h : List.Sublist w (l.map f)) : ∃ idx : List β, List.Sublist idx l ∧ idx.map f = w := by
+  induction l generalizing w with
+  | nil =>
+    simp only [List.map_nil, List.sublist_nil] at h
+    subst h
+    exact ⟨[], List.Sublist.refl [], rfl⟩
+  | cons b l' ih =>
+    simp only [List.map_cons] at h
+    cases h with
+    | cons _ h' =>
+      obtain ⟨idx, hidx, hmap⟩ := ih h'
+      exact ⟨idx, List.Sublist.cons b hidx, hmap⟩
+    | cons_cons _ h' =>
+      obtain ⟨idx, hidx, hmap⟩ := ih h'
+      exact ⟨b :: idx, List.Sublist.cons_cons b hidx, by simp [hmap]⟩
+
+/-- A code `C ⊆ Fin n → α` has the `(n - t)`-subsequence property if no two distinct codewords
+agree on any injective sequences of length `n - t`. -/
 @[expose] def SubseqRobust {α : Type*} {n : ℕ} (C : Set (Fin n → α)) (t : ℕ) : Prop :=
   ∀ c ∈ C, ∀ c' ∈ C, c ≠ c' → ∀ I J : DistinctSeq n (n - t), (fun s ↦ c (I s)) ≠ (fun s ↦ c' (J s))
 
-/-- **Claim 1.11** (`clm:correcting-cond`): A code `C` is robust against the `t`-permutation-insdel
-adversary (every two permutations `π(c), π'(c')` have no common subsequence of length `n - t`)
-if and only if `SubseqRobust C t` holds. -/
+/-- **Claim 1.8 / 1.11** (`clm:correcting-cond`): A code `C ⊆ α^n` is robust against the
+`t`-permutation-insdel adversary (no two distinct codewords `c, c' ∈ C` admit permutations
+`π, π'` and a common string `y` reachable from both `π(c)` and `π'(c')` by at most `t`
+insertions and deletions) if and only if `SubseqRobust C t` holds. -/
 theorem clm_correcting_cond {α : Type*} {n : ℕ} (C : Set (Fin n → α)) (t : ℕ) :
     (∀ c ∈ C, ∀ c' ∈ C, c ≠ c' →
-      ∀ π π' : Equiv.Perm (Fin n), ∀ I J : Fin (n - t) ↪ Fin n,
-        StrictMono I → StrictMono J →
-        (fun s ↦ c (π (I s))) ≠ (fun s ↦ c' (π' (J s)))) ↔
+      ∀ π π' : Equiv.Perm (Fin n), ∀ y : List α,
+        InsdelReach (List.ofFn (fun i ↦ c (π i))) y t →
+        InsdelReach (List.ofFn (fun i ↦ c' (π' i))) y t → False) ↔
       SubseqRobust C t := by
   constructor
   · intro h c hc c' hc' hne I J heq
     classical
-    -- Extend `I` and `J` to permutations `π` and `π'` agreeing with `I`, `J` on `0..(n-t)-1`
-    have hext : ∀ K : Fin (n - t) ↪ Fin n,
+    let w : List α := List.ofFn (fun s : Fin (n - t) ↦ c (I s))
+    have hsub_of : ∀ K : Fin (n - t) ↪ Fin n,
         ∃ π : Equiv.Perm (Fin n),
-          ∀ s : Fin (n - t), π ⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩ = K s := by
+          List.Sublist (List.ofFn (fun s : Fin (n - t) ↦ (fun i ↦ i) (K s)))
+            (List.ofFn (fun i : Fin n ↦ π i)) := by
       intro K
       let S₁ : Finset (Fin n) := Finset.univ.image (fun s : Fin (n - t) ↦
         (⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩ : Fin n))
       let S₂ : Finset (Fin n) := Finset.univ.image K
       have hc1 : S₁.card = n - t := by
         rw [Finset.card_image_of_injective _
-            (fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)), Finset.card_fin]
+            (fun a b hab ↦ Fin.ext (by simpa using congrArg Fin.val hab)), Finset.card_fin]
       have hc2 : S₂.card = n - t := by
         rw [Finset.card_image_of_injective _ K.injective, Finset.card_fin]
-      have hcompl : (Finset.univ \ S₁).card = (Finset.univ \ S₂).card := by
-        rw [Finset.card_sdiff_of_subset (Finset.subset_univ _),
-          Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin,
-          hc1, hc2]
       let eCompl : ↥(Finset.univ \ S₁) ≃ ↥(Finset.univ \ S₂) :=
         Fintype.equivOfCardEq (by simp [Fintype.card_coe, hc1, hc2])
       let f : Fin n → Fin n := fun x ↦
@@ -113,40 +249,89 @@ theorem clm_correcting_cond {α : Type*} {n : ℕ} (C : Set (Fin n → α)) (t :
           exact Fin.ext (by simpa using congrArg Fin.val (K.injective hxy))
         · simp only [f, dite_eq_left hx, dite_eq_right hy] at hxy
           have hmem : K ⟨x.1, hx⟩ ∈ Finset.univ \ S₂ := by
-            rw [hxy]
-            exact (eCompl _).2
+            rw [hxy]; exact (eCompl _).2
           exfalso
           exact (Finset.mem_sdiff.mp hmem).2
             (Finset.mem_image.mpr ⟨⟨x.1, hx⟩, Finset.mem_univ _, rfl⟩)
         · simp only [f, dite_eq_right hx, dite_eq_left hy] at hxy
           have hmem : K ⟨y.1, hy⟩ ∈ Finset.univ \ S₂ := by
-            rw [← hxy]
-            exact (eCompl _).2
+            rw [← hxy]; exact (eCompl _).2
           exfalso
           exact (Finset.mem_sdiff.mp hmem).2
             (Finset.mem_image.mpr ⟨⟨y.1, hy⟩, Finset.mem_univ _, rfl⟩)
         · simp only [f, dite_eq_right hx, dite_eq_right hy] at hxy
-          have := eCompl.injective (Subtype.ext hxy)
-          exact congrArg Subtype.val this
-      refine ⟨Equiv.ofBijective f
-        ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, rfl⟩), ?_⟩
-      intro s
-      simp [Equiv.ofBijective_apply, f, s.2]
-    obtain ⟨π, hπ⟩ := hext I
-    obtain ⟨π', hπ'⟩ := hext J
-    let incl : Fin (n - t) ↪ Fin n :=
-      ⟨fun s ↦ ⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩,
-        fun a b hab ↦ Fin.ext (by simpa using congrArg Fin.val hab)⟩
-    have hst : StrictMono incl := fun a b hab ↦ hab
-    have heq' : (fun s ↦ c (π (incl s))) = (fun s ↦ c' (π' (incl s))) := by
+          exact congrArg Subtype.val (eCompl.injective (Subtype.ext hxy))
+      let π := Equiv.ofBijective f
+        ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, rfl⟩)
+      refine ⟨π, ?_⟩
+      have hπ : ∀ s : Fin (n - t),
+          π ⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩ = K s := by
+        intro s
+        simp [π, Equiv.ofBijective_apply, f, s.2]
+      rw [List.ofFn_eq_map, List.ofFn_eq_map]
+      have hpref : (List.finRange (n - t)).map (fun s ↦ K s) =
+          ((List.finRange n).take (n - t)).map π := by
+        apply List.ext_getElem
+        · simp
+        · intro i h1 h2
+          simp only [List.length_map, List.length_finRange] at h1
+          simp only [List.getElem_map, List.getElem_take, List.getElem_finRange, Fin.cast_mk]
+          exact (hπ ⟨i, h1⟩).symm
+      rw [hpref]
+      exact (List.take_sublist (n - t) (List.finRange n)).map π
+    obtain ⟨π, hπ⟩ := hsub_of I
+    obtain ⟨π', hπ'⟩ := hsub_of J
+    have hw1 : List.Sublist w (List.ofFn (fun i ↦ c (π i))) := by
+      simpa [w, List.ofFn_eq_map, Function.comp_def] using hπ.map c
+    have hw2 : List.Sublist w (List.ofFn (fun i ↦ c' (π' i))) := by
+      have hw' : w = List.ofFn (fun s : Fin (n - t) ↦ c' (J s)) := by
+        dsimp only [w]; congr 1
+      rw [hw']
+      simpa [List.ofFn_eq_map, Function.comp_def] using hπ'.map c'
+    have hr1 : InsdelReach (List.ofFn (fun i ↦ c (π i))) w t :=
+      insdelReach_mono (sublist_insdelReach hw1) (by
+        simp [w, List.length_ofFn]; omega)
+    have hr2 : InsdelReach (List.ofFn (fun i ↦ c' (π' i))) w t :=
+      insdelReach_mono (sublist_insdelReach hw2) (by
+        simp [w, List.length_ofFn]; omega)
+    exact h c hc c' hc' hne π π' w hr1 hr2
+  · intro h c hc c' hc' hne π π' y hr1 hr2
+    obtain ⟨d₁, i₁, z₁, hdi1, hz1x, hz1y, hlx1, hly1⟩ := insdelReach_sublist hr1
+    obtain ⟨d₂, i₂, z₂, hdi2, hz2x, hz2y, hlx2, hly2⟩ := insdelReach_sublist hr2
+    obtain ⟨w, hw1, hw2, hwlen⟩ := common_sublist_of_two_sublists hz1y hz2y
+    simp only [List.length_ofFn] at hlx1 hlx2
+    have hw_ge : n - t ≤ w.length := by omega
+    have hwx1 : List.Sublist w (List.ofFn (fun i ↦ c (π i))) := hw1.trans hz1x
+    have hwx2 : List.Sublist w (List.ofFn (fun i ↦ c' (π' i))) := hw2.trans hz2x
+    rw [List.ofFn_eq_map] at hwx1 hwx2
+    obtain ⟨idx1, hidx1, hmap1⟩ := sublist_map_exists hwx1
+    obtain ⟨idx2, hidx2, hmap2⟩ := sublist_map_exists hwx2
+    have hnodup1 : idx1.Nodup := hidx1.nodup (List.nodup_finRange n)
+    have hnodup2 : idx2.Nodup := hidx2.nodup (List.nodup_finRange n)
+    have hlen1 : idx1.length = w.length := by rw [← List.length_map (f := fun i ↦ c (π i)), hmap1]
+    have hlen2 : idx2.length = w.length := by rw [← List.length_map (f := fun i ↦ c' (π' i)), hmap2]
+    let I0 : Fin (n - t) ↪ Fin n :=
+      ⟨fun s ↦ idx1[s.1]'(by omega), fun a b hab ↦ by
+        have hinj := List.nodup_iff_injective_getElem.mp hnodup1
+        exact Fin.ext (by simpa using congrArg Fin.val (@hinj ⟨a.1, by omega⟩ ⟨b.1, by omega⟩ hab))⟩
+    let J0 : Fin (n - t) ↪ Fin n :=
+      ⟨fun s ↦ idx2[s.1]'(by omega), fun a b hab ↦ by
+        have hinj := List.nodup_iff_injective_getElem.mp hnodup2
+        exact Fin.ext (by simpa using congrArg Fin.val (@hinj ⟨a.1, by omega⟩ ⟨b.1, by omega⟩ hab))⟩
+    have heq : (fun s ↦ c (π (I0 s))) = (fun s ↦ c' (π' (J0 s))) := by
       ext s
-      change c (π ⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩) =
-        c' (π' ⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩)
-      rw [hπ, hπ']
-      exact congrFun heq s
-    exact h c hc c' hc' hne π π' incl incl hst hst heq'
-  · intro h c hc c' hc' hne π π' I J _ _ heq
-    exact h c hc c' hc' hne (I.trans π.toEmbedding) (J.trans π'.toEmbedding) heq
+      have hs1 : c (π (I0 s)) = w[s.1]'(by omega) := by
+        calc c (π (I0 s))
+            = (idx1.map (fun i ↦ c (π i)))[s.1]'(by simp [hlen1]; omega) := by
+              rw [List.getElem_map]; rfl
+          _ = w[s.1]'(by omega) := by simp_rw [hmap1]
+      have hs2 : c' (π' (J0 s)) = w[s.1]'(by omega) := by
+        calc c' (π' (J0 s))
+            = (idx2.map (fun i ↦ c' (π' i)))[s.1]'(by simp [hlen2]; omega) := by
+              rw [List.getElem_map]; rfl
+          _ = w[s.1]'(by omega) := by simp_rw [hmap2]
+      exact hs1.trans hs2.symm
+    exact h c hc c' hc' hne (I0.trans π.toEmbedding) (J0.trans π'.toEmbedding) heq
 
 /-! ### Fully Anonymous Ramp Secret Sharing (Definition 1.13 & Corollary 1.18) -/
 

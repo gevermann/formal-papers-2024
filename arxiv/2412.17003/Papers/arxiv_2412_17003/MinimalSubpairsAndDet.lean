@@ -6,6 +6,15 @@ Source: Roni Con, arXiv:2412.17003v3 (CC-BY-4.0)
 -/
 module
 
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Roni Con, "Anonymous Shamir's
+   Secret Sharing via Reed-Solomon Codes Against Permutations, Insertions, and Deletions",
+   arXiv:2412.17003v3, 2024. Original paper copyright (c) 2024 Roni Con, licensed under
+   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties.
+   Modifications: mathematical statements and proofs translated and formalized in Lean 4;
+   no endorsement by the original author is implied. See README.md.
+-/
+
 public import Papers.arxiv_2412_17003.CodingAndAnonymity
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.Algebra.MvPolynomial.Degrees
@@ -263,7 +272,8 @@ private lemma minEqualSubpairs_empty_iff {n m : ℕ} (I J : DistinctSeq n m) :
     simp only [minEqualSubpairs, Finset.mem_filter, Finset.mem_univ, true_and] at hS
     exact hfree S hS.1
 
-private noncomputable def vMatrixExp {n k : ℕ} (I J : DistinctSeq n (2 * k - 1))
+/-- Monomial exponent vector of entry `(r, c)` in the formal matrix `V_{I,J}(X)`. -/
+noncomputable def vMatrixExp {n k : ℕ} (I J : DistinctSeq n (2 * k - 1))
     (r c : Fin (2 * k - 1)) : Fin n →₀ ℕ :=
   if c.1 = 0 then 0
   else if c.1 < k then Finsupp.single (I r) c.1
@@ -340,12 +350,14 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
     (hmin : (minEqualSubpairs I J).card ≤ k) :
     ∃ μ : Fin n →₀ ℕ,
       (∀ x, μ x ≠ 0 → x ∈ Set.range I ∪ Set.range J) ∧
+      (∃! σ : Equiv.Perm (Fin (2 * k - 1)), (∑ c, vMatrixExp I J (σ c) c) = μ) ∧
       ((vMatrix (MvPolynomial.X : Fin n → MvPolynomial (Fin n) ℤ) k I J).det.coeff μ = 1 ∨
        (vMatrix (MvPolynomial.X : Fin n → MvPolynomial (Fin n) ℤ) k I J).det.coeff μ = -1) := by
   classical
   induction k, hk using Nat.le_induction with
   | base =>
-    refine ⟨0, fun x hx ↦ False.elim (hx rfl), Or.inl ?_⟩
+    refine ⟨0, fun x hx ↦ False.elim (hx rfl),
+      ⟨1, by simp [vMatrixExp], fun σ _ ↦ Equiv.Perm.ext fun x ↦ Fin.ext (by omega)⟩, Or.inl ?_⟩
     rw [Matrix.det_fin_one]
     simp [vMatrix]
   | succ k hk ih =>
@@ -549,7 +561,7 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
     obtain ⟨i, j, hij, hIJ_prop, emb, hemb_mem, hmin'⟩ := hchoice
     let I' : DistinctSeq n (2 * k - 1) := emb.trans I
     let J' : DistinctSeq n (2 * k - 1) := emb.trans J
-    obtain ⟨μ', hμ'_supp, hμ'_coeff⟩ := ih I' J' hmin'
+    obtain ⟨μ', hμ'_supp, hμ'_uniq, hμ'_coeff⟩ := ih I' J' hmin'
     let μ : Fin n →₀ ℕ := μ' + Finsupp.single (I i) k + Finsupp.single (J j) k
     have hμ'_avoid : μ' (I i) = 0 ∧ μ' (J j) = 0 := by
       have h_not_mem : ∀ x, x = I i ∨ x = J j → x ∉ Set.range I' ∪ Set.range J' := by
@@ -947,29 +959,40 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
           exact add_right_cancel (add_right_cancel hσ)
         · rintro ⟨σ', hσ', rfl⟩
           rw [hsum_eq σ', hσ']
-      rw [det_vMatrix_X_coeff, h_filter_bij, Finset.sum_image]
-      · have hsign_eq : ∀ σ' : Equiv.Perm (Fin (2 * k - 1)),
-            ((Equiv.Perm.sign (τ₀ * liftPerm σ') : ℤˣ) : ℤ) =
-              ((Equiv.Perm.sign τ₀ : ℤˣ) : ℤ) * ((Equiv.Perm.sign σ' : ℤˣ) : ℤ) := by
-          intro σ'
-          rw [map_mul, Units.val_mul]
-          dsimp only [liftPerm]
-          rw [Equiv.Perm.extendDomainHom_apply, Equiv.Perm.sign_extendDomain]
-        simp_rw [hsign_eq, ← Finset.mul_sum]
-        rw [← det_vMatrix_X_coeff I' J' μ']
-        rcases hμ'_coeff with h1 | hm1 <;>
-          rcases Int.units_eq_one_or (Equiv.Perm.sign τ₀) with ht | ht
-        · left; simp [h1, ht]
-        · right; simp [h1, ht]
-        · right; simp [hm1, ht]
-        · left; simp [hm1, ht]
-      · intro a _ b _ hab
-        have h' := mul_left_cancel hab
-        ext c
-        have hc := Equiv.Perm.congr_fun h' (eColsSet c).1
-        dsimp only [liftPerm] at hc
-        rw [Equiv.Perm.extendDomainHom_apply, Equiv.Perm.extendDomainHom_apply,
-          Equiv.Perm.extendDomain_apply_image, Equiv.Perm.extendDomain_apply_image] at hc
-        exact congrArg Fin.val (eColsSet.injective (Subtype.ext hc))
+      refine ⟨?_, ?_⟩
+      · obtain ⟨σ', hσ'_eq, hσ'_uniq⟩ := hμ'_uniq
+        refine ⟨τ₀ * liftPerm σ', ?_, fun σ hσ ↦ ?_⟩
+        · dsimp only; rw [hsum_eq σ', hσ'_eq]
+        · have hmem : σ ∈ (Finset.univ.filter (fun σ' : Equiv.Perm (Fin (2 * k - 1)) ↦
+              (∑ c', vMatrixExp I' J' (σ' c') c') = μ')).image (fun σ' ↦ τ₀ * liftPerm σ') := by
+            rw [← h_filter_bij]
+            simpa using hσ
+          obtain ⟨σ₁, hσ₁, rfl⟩ := Finset.mem_image.mp hmem
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ₁
+          rw [hσ'_uniq σ₁ hσ₁]
+      · rw [det_vMatrix_X_coeff, h_filter_bij, Finset.sum_image]
+        · have hsign_eq : ∀ σ' : Equiv.Perm (Fin (2 * k - 1)),
+              ((Equiv.Perm.sign (τ₀ * liftPerm σ') : ℤˣ) : ℤ) =
+                ((Equiv.Perm.sign τ₀ : ℤˣ) : ℤ) * ((Equiv.Perm.sign σ' : ℤˣ) : ℤ) := by
+            intro σ'
+            rw [map_mul, Units.val_mul]
+            dsimp only [liftPerm]
+            rw [Equiv.Perm.extendDomainHom_apply, Equiv.Perm.sign_extendDomain]
+          simp_rw [hsign_eq, ← Finset.mul_sum]
+          rw [← det_vMatrix_X_coeff I' J' μ']
+          rcases hμ'_coeff with h1 | hm1 <;>
+            rcases Int.units_eq_one_or (Equiv.Perm.sign τ₀) with ht | ht
+          · left; simp [h1, ht]
+          · right; simp [h1, ht]
+          · right; simp [hm1, ht]
+          · left; simp [hm1, ht]
+        · intro a _ b _ hab
+          have h' := mul_left_cancel hab
+          ext c
+          have hc := Equiv.Perm.congr_fun h' (eColsSet c).1
+          dsimp only [liftPerm] at hc
+          rw [Equiv.Perm.extendDomainHom_apply, Equiv.Perm.extendDomainHom_apply,
+            Equiv.Perm.extendDomain_apply_image, Equiv.Perm.extendDomain_apply_image] at hc
+          exact congrArg Fin.val (eColsSet.injective (Subtype.ext hc))
 
 end Papers.arxiv_2412_17003

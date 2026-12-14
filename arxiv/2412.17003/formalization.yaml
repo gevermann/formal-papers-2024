@@ -66,6 +66,9 @@ status:
     - declaration: "Papers.arxiv_2412_17003.prop_formal_det_1"
       file: "Papers/arxiv_2412_17003/MinimalSubpairsAndDet.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_2412_17003.prop_existence_first_cond_count"
+      file: "Papers/arxiv_2412_17003/SchwartzZippelAndExistence.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_2412_17003.prop_existence_first_cond"
       file: "Papers/arxiv_2412_17003/SchwartzZippelAndExistence.lean"
       sorry_count: 0
@@ -73,6 +76,9 @@ status:
       file: "Papers/arxiv_2412_17003/RobustnessAndMain.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_2412_17003.thm_main"
+      file: "Papers/arxiv_2412_17003/RobustnessAndMain.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_2412_17003.cor_ano_sec_ramp_exists"
       file: "Papers/arxiv_2412_17003/RobustnessAndMain.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_2412_17003.thm_cnst_k_2"

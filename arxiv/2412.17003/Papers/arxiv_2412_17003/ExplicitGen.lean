@@ -6,6 +6,15 @@ Source: Roni Con, arXiv:2412.17003v3 (CC-BY-4.0)
 -/
 module
 
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Roni Con, "Anonymous Shamir's
+   Secret Sharing via Reed-Solomon Codes Against Permutations, Insertions, and Deletions",
+   arXiv:2412.17003v3, 2024. Original paper copyright (c) 2024 Roni Con, licensed under
+   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties.
+   Modifications: mathematical statements and proofs translated and formalized in Lean 4;
+   no endorsement by the original author is implied. See README.md.
+-/
+
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Data.ZMod.Basic
@@ -251,7 +260,7 @@ private lemma zmod_succ_inj {p n : ℕ} (hn_le : n ≤ p) {x y : Fin n}
   · rw [hy, Nat.mod_self, Nat.mod_eq_of_lt hx] at hval; omega
   · rw [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] at hval; exact Fin.ext (by omega)
 
-private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2 * k ≤ n)
+private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2 * k - 1 ≤ n)
     (hn_le : n ≤ p) (hp_gt : k ^ 2 * cnstEll k < p)
     {E : Type*} [Field E] [Algebra (ZMod p) E] (γ : E)
     (hγ_deg_full : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < k ^ 2 * cnstEll k →
@@ -360,7 +369,7 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
   -- Formal determinant over `ZMod p`
   let P_int : MvPolynomial (Fin n) ℤ :=
     (vMatrix (MvPolynomial.X : Fin n → MvPolynomial (Fin n) ℤ) k I J).det
-  obtain ⟨μ₀, hμ₀_supp, hμ₀_coeff⟩ := prop_formal_det_1 (by omega : 1 ≤ k) I J hmin
+  obtain ⟨μ₀, hμ₀_supp, _, hμ₀_coeff⟩ := prop_formal_det_1 (by omega : 1 ≤ k) I J hmin
   let P : MvPolynomial (Fin n) (ZMod p) := MvPolynomial.map (Int.castRingHom (ZMod p)) P_int
   have hP_det : P =
       (vMatrix (MvPolynomial.X : Fin n → MvPolynomial (Fin n) (ZMod p)) k I J).det := by
@@ -1016,12 +1025,12 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
 
 public section
 
-/-- **Theorem 5.3 / Proposition 5.6** (`thm:cnst-k-gen`): For `2 ≤ k` and `2k ≤ n`,
+/-- **Theorem 5.3 / Proposition 5.6** (`thm:cnst-k-gen`): For `1 ≤ k` and `2k - 1 ≤ n`,
 there exists a prime `p > k^2 * ℓ` (`p ≤ 2 * max n (k^2 * ℓ + 1)`), an extension field
 `E = GaloisField p (k^2 * ℓ)` of cardinality `q ≤ (2 * max n (k^2 * ℓ + 1)) ^ (k^2 * ℓ)`,
 and a primitive element `γ : E` such that `RS_{n,k}(explicitAlphaGen)` is
 `(n - (2k - 1))`-robust against permutations, insertions, and deletions. -/
-theorem thm_cnst_k_gen {k n : ℕ} (hk : 2 ≤ k) (hn : 2 * k ≤ n) :
+theorem thm_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
     ∃ (p : ℕ) (_hp : Fact p.Prime) (hn_le : n ≤ p)
       (γ : GaloisField p (k ^ 2 * cnstEll k))
       (hγ_deg : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < cnstEll k →
@@ -1069,15 +1078,13 @@ theorem thm_cnst_k_gen {k n : ℕ} (hk : 2 ≤ k) (hn : 2 * k ≤ n) :
   have hγ_deg : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < cnstEll k →
       Polynomial.aeval γ P ≠ 0 := by
     intro P hP_ne hP_lt
-    have hk4 : 4 ≤ k ^ 2 := by
-      have : 2 * 2 ≤ k * k := Nat.mul_le_mul hk hk
+    have hk1 : 1 ≤ k ^ 2 := by
+      have : 1 * 1 ≤ k * k := Nat.mul_le_mul hk hk
       simpa [sq] using this
-    have hell_pos : 0 < cnstEll k := cnstEll_pos k
-    have hlt_mul : cnstEll k < k ^ 2 * cnstEll k := by
+    have hle_mul : cnstEll k ≤ k ^ 2 * cnstEll k := by
       calc cnstEll k = 1 * cnstEll k := (one_mul _).symm
-        _ < 4 * cnstEll k := Nat.mul_lt_mul_of_pos_right (by omega) hell_pos
-        _ ≤ k ^ 2 * cnstEll k := Nat.mul_le_mul_right _ hk4
-    exact hγ_deg_full P hP_ne (hP_lt.trans hlt_mul)
+        _ ≤ k ^ 2 * cnstEll k := Nat.mul_le_mul_right _ hk1
+    exact hγ_deg_full P hP_ne (hP_lt.trans_le hle_mul)
   let _instFin : Fintype (GaloisField p (k ^ 2 * cnstEll k)) :=
     Fintype.ofFinite (GaloisField p (k ^ 2 * cnstEll k))
   have hcard_le : Fintype.card (GaloisField p (k ^ 2 * cnstEll k)) ≤
@@ -1088,15 +1095,39 @@ theorem thm_cnst_k_gen {k n : ℕ} (hk : 2 ≤ k) (hn : 2 * k ≤ n) :
     rw [hc]
     exact Nat.pow_le_pow_left hp_le (k ^ 2 * cnstEll k)
   refine ⟨p, ⟨hp_prime⟩, hn_le, γ, hγ_deg, hcard_le, ?_⟩
-  refine prop_determinant_implies_robustness (by omega) (by omega)
-    (explicitAlphaGen hn_le γ hγ_deg) ?_
-  intro I J hmin
-  exact prop_con23_28 hk hn hn_le hp_gt γ hγ_deg_full hγ_deg I J hmin
+  by_cases hk1 : k = 1
+  · subst hk1
+    intro c hc c' hc' hne I J heq
+    rcases hc with ⟨pc, hpc_deg, hpc_eval⟩
+    rcases hc' with ⟨pc', hpc'_deg, hpc'_eval⟩
+    have hpc_const : pc = Polynomial.C (pc.coeff 0) :=
+      Polynomial.eq_C_of_natDegree_eq_zero (by
+        by_cases h0 : pc = 0
+        · simp [h0]
+        · have hd := (Polynomial.natDegree_lt_iff_degree_lt h0).mpr hpc_deg
+          omega)
+    have hpc'_const : pc' = Polynomial.C (pc'.coeff 0) :=
+      Polynomial.eq_C_of_natDegree_eq_zero (by
+        by_cases h0 : pc' = 0
+        · simp [h0]
+        · have hd := (Polynomial.natDegree_lt_iff_degree_lt h0).mpr hpc'_deg
+          omega)
+    have h0 : pc.coeff 0 = pc'.coeff 0 := by
+      have hs := congrFun heq ⟨0, by omega⟩
+      rw [hpc_eval, hpc'_eval, hpc_const, hpc'_const] at hs
+      simpa using hs
+    apply hne
+    ext i
+    rw [hpc_eval i, hpc'_eval i, hpc_const, hpc'_const, h0]
+  · refine prop_determinant_implies_robustness (by omega) hn
+      (explicitAlphaGen hn_le γ hγ_deg) ?_
+    intro I J hmin
+    exact prop_con23_28 (by omega) hn hn_le hp_gt γ hγ_deg_full hγ_deg I J hmin
 
 /-- **Corollary 2.3** (`cor:cnst-k-gen`): Deterministic `(k - 1, 2k - 1, n)` fully anonymous
 ramp secret-sharing scheme over `GaloisField p (k^2 * ℓ)` of size
 `q ≤ (2 * max n (k^2 * ℓ + 1)) ^ (k^2 * ℓ)`. -/
-theorem cor_cnst_k_gen {k n : ℕ} (hk : 2 ≤ k) (hn : 2 * k ≤ n) :
+theorem cor_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
     ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
       (α : Fin n ↪ E),
       Fintype.card E ≤ (2 * max n (k ^ 2 * cnstEll k + 1)) ^ (k ^ 2 * cnstEll k) ∧
@@ -1121,11 +1152,11 @@ theorem cor_cnst_k_gen {k n : ℕ} (hk : 2 ≤ k) (hn : 2 * k ≤ n) :
       by_contra fun hne0 ↦ pow_ne_zero (cnstEll k) hne0 h0
     let P : Polynomial (ZMod p) := X - C ((i.val + 1 : ℕ) : ZMod p)
     have h1lt : 1 < cnstEll k := by
-      have hk4 : 4 ≤ 2 * k := by omega
-      have hf : 24 ≤ Nat.factorial (2 * k) := by
-        calc 24 = Nat.factorial 4 := by decide
-          _ ≤ Nat.factorial (2 * k) := Nat.factorial_le hk4
-      have hsq : 24 * 24 ≤ Nat.factorial (2 * k) * Nat.factorial (2 * k) :=
+      have hk2 : 2 ≤ 2 * k := by omega
+      have hf : 2 ≤ Nat.factorial (2 * k) := by
+        calc 2 = Nat.factorial 2 := by decide
+          _ ≤ Nat.factorial (2 * k) := Nat.factorial_le hk2
+      have hsq : 2 * 2 ≤ Nat.factorial (2 * k) * Nat.factorial (2 * k) :=
         Nat.mul_le_mul hf hf
       have heq : cnstEll k = Nat.factorial (2 * k) * Nat.factorial (2 * k) := by
         simp [cnstEll, sq]

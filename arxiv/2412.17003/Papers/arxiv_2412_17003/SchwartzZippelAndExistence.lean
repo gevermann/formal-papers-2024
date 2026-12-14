@@ -6,6 +6,15 @@ Source: Roni Con, arXiv:2412.17003v3 (CC-BY-4.0)
 -/
 module
 
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Roni Con, "Anonymous Shamir's
+   Secret Sharing via Reed-Solomon Codes Against Permutations, Insertions, and Deletions",
+   arXiv:2412.17003v3, 2024. Original paper copyright (c) 2024 Roni Con, licensed under
+   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties.
+   Modifications: mathematical statements and proofs translated and formalized in Lean 4;
+   no endorsement by the original author is implied. See README.md.
+-/
+
 public import Papers.arxiv_2412_17003.MinimalSubpairsAndDet
 public import Mathlib.Algebra.Polynomial.Roots
 
@@ -266,16 +275,18 @@ private lemma totalDegree_map_le' {R S σ : Type*} [CommSemiring R] [CommSemirin
   rw [MvPolynomial.totalDegree, MvPolynomial.totalDegree]
   exact Finset.sup_mono (MvPolynomial.support_map_subset _ _)
 
-/-- **Proposition 3.11** (`prop:existance-first-cond`): For `k ≥ 2`, `2k - 1 ≤ n`, and any
-finite field `F` with `|F| ≥ 200 * C(n, 2k - 1)^2 * (2k - 1)! * k * (k - 1)`, there exist
-pairwise distinct evaluation points `α : Fin n ↪ F` such that `det(V_{I,J}(α)) ≠ 0` for all
+open Classical in
+/-- **Proposition 3.11** (`prop:existance-first-cond`, quantitative counting form): For `k ≥ 2`,
+`2k - 1 ≤ n`, and any finite field `F` with `|F| ≥ 200 * C(n, 2k - 1)^2 * (2k - 1)! * k * (k - 1)`,
+at least `99%` of vectors `α : Fin n → F` are injective and satisfy `det(V_{I,J}(α)) ≠ 0` for all
 `(I, J)` of length `2k - 1` containing at most `k` minimal equal sub-pairs. -/
-theorem prop_existence_first_cond {F : Type*} [Field F] [Fintype F]
+theorem prop_existence_first_cond_count {F : Type*} [Field F] [Fintype F]
     {n k : ℕ} (hk : 2 ≤ k) (hkn : 2 * k - 1 ≤ n)
     (hq : 200 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) ≤
       Fintype.card F) :
-    ∃ α : Fin n ↪ F, ∀ I J : DistinctSeq n (2 * k - 1),
-      (minEqualSubpairs I J).card ≤ k → (vMatrix α k I J).det ≠ 0 := by
+    99 * Fintype.card F ^ n ≤ 100 * (Finset.univ.filter fun α : Fin n → F ↦
+      Function.Injective α ∧ ∀ I J : DistinctSeq n (2 * k - 1),
+        (minEqualSubpairs I J).card ≤ k → (vMatrix α k I J).det ≠ 0).card := by
   classical
   let goodPairs := Finset.univ.filter
     fun ij : DistinctSeq n (2 * k - 1) × DistinctSeq n (2 * k - 1) ↦
@@ -296,7 +307,7 @@ theorem prop_existence_first_cond {F : Type*} [Field F] [Fintype F]
   have hdet_ne : ∀ ij ∈ goodPairs, detPoly ij ≠ 0 := by
     intro ij hij
     simp only [goodPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hij
-    obtain ⟨μ, _, hμ⟩ := prop_formal_det_1 (by omega : 1 ≤ k) ij.1 ij.2 hij.2
+    obtain ⟨μ, _, _, hμ⟩ := prop_formal_det_1 (by omega : 1 ≤ k) ij.1 ij.2 hij.2
     intro h0
     have hc := congrArg (fun p : MvPolynomial (Fin n) F ↦ p.coeff μ) h0
     simp only [detPoly, MvPolynomial.coeff_map, AddMonoidAlgebra.coeff_zero] at hc
@@ -587,161 +598,190 @@ theorem prop_existence_first_cond {F : Type*} [Field F] [Fintype F]
           exact Nat.mul_le_mul_right _ hgood_card
       _ = 2 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) := by ring
   have hroots := sz_lemma (by omega : 1 ≤ n) bigPoly hbig_ne bigPoly.totalDegree le_rfl
-  have hlt_all : (Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly = 0).card <
-      (Finset.univ : Finset (Fin n → F)).card := by
-    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin]
-    have hdeg_lt : bigPoly.totalDegree < Fintype.card F := by
-      have hpos : 0 < (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) := by
-        refine mul_pos (mul_pos (mul_pos (pow_pos (Nat.choose_pos hkn) 2)
-          (Nat.factorial_pos _)) (by omega)) (by omega)
-      have h200 : 2 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) <
-          200 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) := by
-        nlinarith [hpos]
-      exact lt_of_le_of_lt hbig_deg (lt_of_lt_of_le h200 hq)
-    calc (Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly = 0).card
-        ≤ bigPoly.totalDegree * Fintype.card F ^ (n - 1) := hroots
-      _ < Fintype.card F * Fintype.card F ^ (n - 1) :=
-          Nat.mul_lt_mul_of_pos_right hdeg_lt (pow_pos Fintype.card_pos _)
+  have hbad_bound : 100 * (Finset.univ.filter fun a : Fin n → F ↦
+      MvPolynomial.eval a bigPoly = 0).card ≤ Fintype.card F ^ n := by
+    have h100_deg : 100 * bigPoly.totalDegree ≤ Fintype.card F := by
+      calc 100 * bigPoly.totalDegree
+          ≤ 100 * (2 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) *
+              k * (k - 1)) := Nat.mul_le_mul_left 100 hbig_deg
+        _ = 200 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) := by
+            ring
+        _ ≤ Fintype.card F := hq
+    calc 100 * (Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly = 0).card
+        ≤ 100 * (bigPoly.totalDegree * Fintype.card F ^ (n - 1)) :=
+          Nat.mul_le_mul_left 100 hroots
+      _ = (100 * bigPoly.totalDegree) * Fintype.card F ^ (n - 1) := by ring
+      _ ≤ Fintype.card F * Fintype.card F ^ (n - 1) :=
+          Nat.mul_le_mul_right _ h100_deg
       _ = Fintype.card F ^ n := by
           rw [← pow_succ', show n - 1 + 1 = n by omega]
-  have hex : ∃ a : Fin n → F, MvPolynomial.eval a bigPoly ≠ 0 := by
-    by_contra h
-    push Not at h
-    have heq : (Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly = 0) =
-        Finset.univ := by
-      ext a; simp [h a]
-    rw [heq] at hlt_all
-    exact lt_irrefl _ hlt_all
-  obtain ⟨a, ha⟩ := hex
-  have ha_vand : MvPolynomial.eval a vand ≠ 0 := by
-    intro h0
-    apply ha
-    simp [bigPoly, map_mul, h0]
-  have ha_inj : Function.Injective a := by
-    intro x y hxy
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hp : (x, y) ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 < p.2) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩
-      have h0 : MvPolynomial.eval a vand = 0 := by
-        simp only [vand, map_prod]
-        exact Finset.prod_eq_zero hp (by simp [hxy])
-      exact ha_vand h0
-    · have hp : (y, x) ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 < p.2) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩
-      have h0 : MvPolynomial.eval a vand = 0 := by
-        simp only [vand, map_prod]
-        exact Finset.prod_eq_zero hp (by simp [hxy])
-      exact ha_vand h0
-  let α : Fin n ↪ F := ⟨a, ha_inj⟩
-  refine ⟨α, fun I J hmin ↦ ?_⟩
-  obtain ⟨π, hπ⟩ : ∃ π : Equiv.Perm (Fin (2 * k - 1)), StrictMono (I ∘ π) := by
-    let S_I := Finset.univ.image I
-    have hS_I : S_I.card = 2 * k - 1 := by
-      rw [Finset.card_image_of_injective _ I.injective, Finset.card_univ, Fintype.card_fin]
-    let embI := S_I.orderEmbOfFin hS_I
-    let eI : Fin (2 * k - 1) ≃ S_I := Equiv.ofBijective
-      (fun r ↦ ⟨I r, Finset.mem_image_of_mem I (Finset.mem_univ r)⟩)
-      ⟨fun a b h ↦ I.injective (Subtype.ext_iff.mp h), fun ⟨x, hx⟩ ↦ by
-        obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx
-        exact ⟨r, rfl⟩⟩
-    let eEmb : Fin (2 * k - 1) ≃ S_I := Equiv.ofBijective
-      (fun r ↦ ⟨embI r, S_I.orderEmbOfFin_mem hS_I r⟩)
-      ⟨fun a b h ↦ embI.injective (Subtype.ext_iff.mp h), fun ⟨x, hx⟩ ↦ by
-        have hmem : x ∈ Set.range embI := by
-          rw [Finset.range_orderEmbOfFin]; exact hx
-        obtain ⟨r, hr⟩ := hmem
-        exact ⟨r, Subtype.ext hr⟩⟩
-    refine ⟨eEmb.trans eI.symm, fun a b hab ↦ ?_⟩
-    have hcomp : ∀ r, (I ∘ (eEmb.trans eI.symm)) r = embI r := by
-      intro r
-      exact congrArg Subtype.val (eI.apply_symm_apply (eEmb r))
-    rw [hcomp a, hcomp b]
-    exact embI.strictMono hab
-  let I' : DistinctSeq n (2 * k - 1) := π.toEmbedding.trans I
-  let J' : DistinctSeq n (2 * k - 1) := π.toEmbedding.trans J
-  have hmin' : (minEqualSubpairs I' J').card ≤ k := by
-    have heq_iff : ∀ (S : Finset (Fin (2 * k - 1))),
-        IsEqualSubpair I' J' S ↔ IsEqualSubpair I J (S.image π) := by
-      intro S
-      have hI'_img : S.image I' = (S.image π).image I := by
-        ext x; simp [I']
-      have hJ'_img : S.image J' = (S.image π).image J := by
-        ext x; simp [J']
-      constructor <;> rintro ⟨hne, himg⟩
-      · refine ⟨hne.image π, ?_⟩
-        rw [← hI'_img, ← hJ'_img]
-        exact himg
-      · refine ⟨?_, ?_⟩
-        · obtain ⟨x, hx⟩ := hne
-          obtain ⟨r, hr, _⟩ := Finset.mem_image.mp hx
-          exact ⟨r, hr⟩
-        · rw [hI'_img, hJ'_img]
+  have hsub_good : Finset.univ.filter (fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly ≠ 0) ⊆
+      Finset.univ.filter (fun α : Fin n → F ↦ Function.Injective α ∧
+        ∀ I J : DistinctSeq n (2 * k - 1),
+          (minEqualSubpairs I J).card ≤ k → (vMatrix α k I J).det ≠ 0) := by
+    intro a ha_mem
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha_mem ⊢
+    have ha_vand : MvPolynomial.eval a vand ≠ 0 := by
+      intro h0
+      apply ha_mem
+      simp [bigPoly, map_mul, h0]
+    have ha_inj : Function.Injective a := by
+      intro x y hxy
+      by_contra hne
+      rcases lt_or_gt_of_ne hne with hlt | hgt
+      · have hp : (x, y) ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 < p.2) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩
+        have h0 : MvPolynomial.eval a vand = 0 := by
+          simp only [vand, map_prod]
+          exact Finset.prod_eq_zero hp (by simp [hxy])
+        exact ha_vand h0
+      · have hp : (y, x) ∈ Finset.univ.filter (fun p : Fin n × Fin n ↦ p.1 < p.2) :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩
+        have h0 : MvPolynomial.eval a vand = 0 := by
+          simp only [vand, map_prod]
+          exact Finset.prod_eq_zero hp (by simp [hxy])
+        exact ha_vand h0
+    refine ⟨ha_inj, fun I J hmin ↦ ?_⟩
+    obtain ⟨π, hπ⟩ : ∃ π : Equiv.Perm (Fin (2 * k - 1)), StrictMono (I ∘ π) := by
+      let S_I := Finset.univ.image I
+      have hS_I : S_I.card = 2 * k - 1 := by
+        rw [Finset.card_image_of_injective _ I.injective, Finset.card_univ, Fintype.card_fin]
+      let embI := S_I.orderEmbOfFin hS_I
+      let eI : Fin (2 * k - 1) ≃ S_I := Equiv.ofBijective
+        (fun r ↦ ⟨I r, Finset.mem_image_of_mem I (Finset.mem_univ r)⟩)
+        ⟨fun x y h ↦ I.injective (Subtype.ext_iff.mp h), fun ⟨x, hx⟩ ↦ by
+          obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp hx
+          exact ⟨r, rfl⟩⟩
+      let eEmb : Fin (2 * k - 1) ≃ S_I := Equiv.ofBijective
+        (fun r ↦ ⟨embI r, S_I.orderEmbOfFin_mem hS_I r⟩)
+        ⟨fun x y h ↦ embI.injective (Subtype.ext_iff.mp h), fun ⟨x, hx⟩ ↦ by
+          have hmem : x ∈ Set.range embI := by
+            rw [Finset.range_orderEmbOfFin]; exact hx
+          obtain ⟨r, hr⟩ := hmem
+          exact ⟨r, Subtype.ext hr⟩⟩
+      refine ⟨eEmb.trans eI.symm, fun x y hxy ↦ ?_⟩
+      have hcomp : ∀ r, (I ∘ (eEmb.trans eI.symm)) r = embI r := by
+        intro r
+        exact congrArg Subtype.val (eI.apply_symm_apply (eEmb r))
+      rw [hcomp x, hcomp y]
+      exact embI.strictMono hxy
+    let I' : DistinctSeq n (2 * k - 1) := π.toEmbedding.trans I
+    let J' : DistinctSeq n (2 * k - 1) := π.toEmbedding.trans J
+    have hmin' : (minEqualSubpairs I' J').card ≤ k := by
+      have heq_iff : ∀ (S : Finset (Fin (2 * k - 1))),
+          IsEqualSubpair I' J' S ↔ IsEqualSubpair I J (S.image π) := by
+        intro S
+        have hI'_img : S.image I' = (S.image π).image I := by ext x; simp [I']
+        have hJ'_img : S.image J' = (S.image π).image J := by ext x; simp [J']
+        constructor <;> rintro ⟨hne, himg⟩
+        · refine ⟨hne.image π, ?_⟩
+          rw [← hI'_img, ← hJ'_img]
           exact himg
-    have hbij : (minEqualSubpairs I' J').card = (minEqualSubpairs I J).card := by
-      refine Finset.card_bij (fun S _ ↦ S.image π) (fun S hS ↦ ?_)
-        (fun S₁ _ S₂ _ h ↦ Finset.image_injective π.injective h) (fun T hT ↦ ?_)
-      · simp only [minEqualSubpairs, Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
-        refine ⟨(heq_iff S).mp hS.1, fun U hU hU_eq ↦ ?_⟩
-        let U' := U.image π.symm
-        have hU'_img : U'.image π = U := by
-          ext x
-          simp only [U', Finset.mem_image]
-          exact ⟨by rintro ⟨y, ⟨z, hz, rfl⟩, rfl⟩; simpa using hz,
-            fun hx ↦ ⟨π.symm x, ⟨x, hx, rfl⟩, by simp⟩⟩
-        have hU'_ssub : U' ⊂ S := by
-          rw [Finset.ssubset_iff_subset_ne]
-          constructor
-          · intro r hr
-            obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hr
-            have hxS : x ∈ S.image π := hU.subset hx
-            obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hxS
-            simpa using hs
-          · intro heq
-            apply hU.ne
-            rw [← hU'_img, heq]
-        exact hS.2 U' hU'_ssub ((heq_iff U').mpr (by rwa [hU'_img]))
-      · simp only [minEqualSubpairs, Finset.mem_filter, Finset.mem_univ, true_and] at hT
-        let S := T.image π.symm
-        have hS_img : S.image π = T := by
-          ext x
-          simp only [S, Finset.mem_image]
-          exact ⟨by rintro ⟨y, ⟨z, hz, rfl⟩, rfl⟩; simpa using hz,
-            fun hx ↦ ⟨π.symm x, ⟨x, hx, rfl⟩, by simp⟩⟩
-        refine ⟨S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hS_img⟩
-        refine ⟨(heq_iff S).mpr (by rw [hS_img]; exact hT.1), fun U hU hU_eq ↦ ?_⟩
-        have hU_ssub : U.image π ⊂ T := by
-          rw [← hS_img, Finset.ssubset_iff_subset_ne]
-          exact ⟨Finset.image_subset_image hU.subset,
-            fun heq ↦ hU.ne (Finset.image_injective π.injective heq)⟩
-        exact hT.2 (U.image π) hU_ssub ((heq_iff U).mp hU_eq)
-    omega
-  have hij_good : (I', J') ∈ goodPairs :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, hπ, hmin'⟩
-  have hdet_good : MvPolynomial.eval a (detPoly (I', J')) ≠ 0 := by
+        · refine ⟨?_, ?_⟩
+          · obtain ⟨x, hx⟩ := hne
+            obtain ⟨r, hr, _⟩ := Finset.mem_image.mp hx
+            exact ⟨r, hr⟩
+          · rw [hI'_img, hJ'_img]
+            exact himg
+      have hbij : (minEqualSubpairs I' J').card = (minEqualSubpairs I J).card := by
+        refine Finset.card_bij (fun S _ ↦ S.image π) (fun S hS ↦ ?_)
+          (fun S₁ _ S₂ _ h ↦ Finset.image_injective π.injective h) (fun T hT ↦ ?_)
+        · simp only [minEqualSubpairs, Finset.mem_filter, Finset.mem_univ, true_and] at hS ⊢
+          refine ⟨(heq_iff S).mp hS.1, fun U hU hU_eq ↦ ?_⟩
+          let U' := U.image π.symm
+          have hU'_img : U'.image π = U := by
+            ext x
+            simp only [U', Finset.mem_image]
+            exact ⟨by rintro ⟨y, ⟨z, hz, rfl⟩, rfl⟩; simpa using hz,
+              fun hx ↦ ⟨π.symm x, ⟨x, hx, rfl⟩, by simp⟩⟩
+          have hU'_ssub : U' ⊂ S := by
+            rw [Finset.ssubset_iff_subset_ne]
+            constructor
+            · intro r hr
+              obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hr
+              have hxS : x ∈ S.image π := hU.subset hx
+              obtain ⟨s, hs, rfl⟩ := Finset.mem_image.mp hxS
+              simpa using hs
+            · intro heq
+              apply hU.ne
+              rw [← hU'_img, heq]
+          exact hS.2 U' hU'_ssub ((heq_iff U').mpr (by rwa [hU'_img]))
+        · simp only [minEqualSubpairs, Finset.mem_filter, Finset.mem_univ, true_and] at hT
+          let S := T.image π.symm
+          have hS_img : S.image π = T := by
+            ext x
+            simp only [S, Finset.mem_image]
+            exact ⟨by rintro ⟨y, ⟨z, hz, rfl⟩, rfl⟩; simpa using hz,
+              fun hx ↦ ⟨π.symm x, ⟨x, hx, rfl⟩, by simp⟩⟩
+          refine ⟨S, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, hS_img⟩
+          refine ⟨(heq_iff S).mpr (by rw [hS_img]; exact hT.1), fun U hU hU_eq ↦ ?_⟩
+          have hU_ssub : U.image π ⊂ T := by
+            rw [← hS_img, Finset.ssubset_iff_subset_ne]
+            exact ⟨Finset.image_subset_image hU.subset,
+              fun heq ↦ hU.ne (Finset.image_injective π.injective heq)⟩
+          exact hT.2 (U.image π) hU_ssub ((heq_iff U).mp hU_eq)
+      omega
+    have hij_good : (I', J') ∈ goodPairs :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hπ, hmin'⟩
+    have hdet_good : MvPolynomial.eval a (detPoly (I', J')) ≠ 0 := by
+      intro h0
+      apply ha_mem
+      simp only [bigPoly, map_mul, map_prod]
+      rw [Finset.prod_eq_zero hij_good h0, mul_zero]
+    have hdet_eval : MvPolynomial.eval a (detPoly (I', J')) = (vMatrix a k I' J').det := by
+      simp only [detPoly]
+      rw [MvPolynomial.eval_map, ← MvPolynomial.coe_eval₂Hom, RingHom.map_det]
+      congr 1
+      ext r c
+      change MvPolynomial.eval₂ (Int.castRingHom F) a (vMatrix MvPolynomial.X k I' J' r c) =
+        vMatrix a k I' J' r c
+      dsimp only [vMatrix]
+      split_ifs <;> simp
+    rw [hdet_eval] at hdet_good
+    have hdet_perm : (vMatrix a k I' J').det = (Equiv.Perm.sign π : ℤ) • (vMatrix a k I J).det := by
+      have hmat : vMatrix a k I' J' = (vMatrix a k I J).submatrix π id := by
+        ext r c; rfl
+      rw [hmat, ← Matrix.det_transpose ((vMatrix a k I J).submatrix π id),
+        Matrix.transpose_submatrix, Matrix.det_permute', Matrix.det_transpose]
+      simp
+    rw [hdet_perm] at hdet_good
     intro h0
-    apply ha
-    simp only [bigPoly, map_mul, map_prod]
-    rw [Finset.prod_eq_zero hij_good h0, mul_zero]
-  have hdet_eval : MvPolynomial.eval a (detPoly (I', J')) = (vMatrix α k I' J').det := by
-    simp only [detPoly]
-    rw [MvPolynomial.eval_map, ← MvPolynomial.coe_eval₂Hom, RingHom.map_det]
-    congr 1
-    ext r c
-    change MvPolynomial.eval₂ (Int.castRingHom F) a (vMatrix MvPolynomial.X k I' J' r c) =
-      vMatrix α k I' J' r c
-    dsimp only [vMatrix]
-    split_ifs <;> simp [α]
-  rw [hdet_eval] at hdet_good
-  have hdet_perm : (vMatrix α k I' J').det = (Equiv.Perm.sign π : ℤ) • (vMatrix α k I J).det := by
-    have hmat : vMatrix α k I' J' = (vMatrix α k I J).submatrix π id := by
-      ext r c; rfl
-    rw [hmat, ← Matrix.det_transpose ((vMatrix α k I J).submatrix π id),
-      Matrix.transpose_submatrix, Matrix.det_permute', Matrix.det_transpose]
-    simp
-  rw [hdet_perm] at hdet_good
-  intro h0
-  apply hdet_good
-  simp [h0]
+    apply hdet_good
+    simp [h0]
+  have hpart : (Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly = 0).card +
+      (Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly ≠ 0).card =
+      Fintype.card F ^ n := by
+    have hdiff : Finset.univ \ (Finset.univ.filter fun a : Fin n → F ↦
+        MvPolynomial.eval a bigPoly = 0) =
+        Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly ≠ 0 := by
+      ext a; simp
+    have h := Finset.card_sdiff_add_card_eq_card
+      (Finset.subset_univ (Finset.univ.filter fun a : Fin n → F ↦
+        MvPolynomial.eval a bigPoly = 0))
+    rw [hdiff, Finset.card_univ, Fintype.card_fun, Fintype.card_fin] at h
+    omega
+  have hle_good := Finset.card_le_card hsub_good
+  omega
+
+/-- **Proposition 3.11** (`prop:existance-first-cond`): For `k ≥ 2`, `2k - 1 ≤ n`, and any
+finite field `F` with `|F| ≥ 200 * C(n, 2k - 1)^2 * (2k - 1)! * k * (k - 1)`, there exist
+pairwise distinct evaluation points `α : Fin n ↪ F` such that `det(V_{I,J}(α)) ≠ 0` for all
+`(I, J)` of length `2k - 1` containing at most `k` minimal equal sub-pairs. -/
+theorem prop_existence_first_cond {F : Type*} [Field F] [Fintype F]
+    {n k : ℕ} (hk : 2 ≤ k) (hkn : 2 * k - 1 ≤ n)
+    (hq : 200 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) ≤
+      Fintype.card F) :
+    ∃ α : Fin n ↪ F, ∀ I J : DistinctSeq n (2 * k - 1),
+      (minEqualSubpairs I J).card ≤ k → (vMatrix α k I J).det ≠ 0 := by
+  classical
+  have hcount := prop_existence_first_cond_count hk hkn hq
+  have hpos : 0 < (Finset.univ.filter fun α : Fin n → F ↦
+      Function.Injective α ∧ ∀ I J : DistinctSeq n (2 * k - 1),
+        (minEqualSubpairs I J).card ≤ k → (vMatrix α k I J).det ≠ 0).card := by
+    have hq_pos : 0 < Fintype.card F ^ n := pow_pos Fintype.card_pos n
+    omega
+  obtain ⟨α, hα⟩ := Finset.card_pos.mp hpos
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hα
+  exact ⟨⟨α, hα.1⟩, fun I J hmin ↦ hα.2 I J hmin⟩
 
 end Papers.arxiv_2412_17003

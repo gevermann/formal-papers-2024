@@ -6,6 +6,15 @@ Source: Roni Con, arXiv:2412.17003v3 (CC-BY-4.0)
 -/
 module
 
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Roni Con, "Anonymous Shamir's
+   Secret Sharing via Reed-Solomon Codes Against Permutations, Insertions, and Deletions",
+   arXiv:2412.17003v3, 2024. Original paper copyright (c) 2024 Roni Con, licensed under
+   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), provided without warranties.
+   Modifications: mathematical statements and proofs translated and formalized in Lean 4;
+   no endorsement by the original author is implied. See README.md.
+-/
+
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
