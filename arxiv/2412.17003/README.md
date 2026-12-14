@@ -18,7 +18,7 @@ This package formalizes the main coding-theoretic, cryptographic, and algebraic 
 - Combinatorial structure of minimal equal sub-pairs (`clm_no_intersection_eq_sub_pair`, `IsDecomposition`, `decomposition_exists_unique`, `clm_two_dis_ind_in_free`) and the formal determinant non-vanishing theorem (`prop_formal_det_1`).
 - Existence of robust Reed-Solomon codes over sufficiently large finite fields via the Schwartz-Zippel lemma (`sz_lemma`, `prop_existence_first_cond`, `prop_determinant_implies_robustness`, `thm_main`).
 - The explicit `k = 2` construction over cubic field extensions of fields with `char ≠ 2` (`explicitAlphaK2`, `thm_cnst_k_2`, `cor_cnst_k_2` over `F_{p^3}` with `q ≤ 8 * n^3`).
-- The general `k ≥ 2` explicit construction (`explicitAlphaGen`, `MasonStothersProp`, `thm_cnst_k_gen`, `cor_cnst_k_gen`).
+- The general `k ≥ 2` explicit construction (`MasonStothers.thm_abc_poly`, `explicitAlphaGen`, `thm_cnst_k_gen`, `cor_cnst_k_gen`).
 - Unconditional non-vacuity witnesses (`NonVacuity.lean`).
 
 ## Main Results
@@ -40,9 +40,10 @@ This package formalizes the main coding-theoretic, cryptographic, and algebraic 
 | Corollary (`cor:cnst-k-2`) | `Papers.arxiv_2412_17003.cor_cnst_k_2` | `ExplicitK2` |
 | Theorem 5.3 / Prop. 5.6 (`thm:cnst-k-gen`) | `Papers.arxiv_2412_17003.thm_cnst_k_gen` | `ExplicitGen` |
 | Corollary 2.3 (`cor:cnst-k-gen`) | `Papers.arxiv_2412_17003.cor_cnst_k_gen` | `ExplicitGen` |
+| Mason–Stothers Theorem (`thm:abc-poly`) | `Papers.arxiv_2412_17003.thm_abc_poly` | `MasonStothers` |
 
 ## Formalization Notes
 
 - `thm_main` proves existence of an evaluation vector `α : Fin n ↪ F` such that `RS_{n,k}(α)` is `(n - (2k - 1))`-robust against permutations, insertions, and deletions under the paper's field-size hypothesis `q ≥ 200 * (C(n, 2k - 1) * (2k)!)^2`.
 - `thm_cnst_k_2` is stated over any field extension `E / F` with `2 ≠ (0 : F)` and `γ ∈ E` such that `1, γ, γ^2` are `F`-linearly independent, capturing `F_{q^3}` (or any degree-`≥ 3` extension) without fixing a concrete minimal polynomial.
-- `ExplicitGen` formalizes Section 5.2 (`cnst:abc-rs`, `thm:abc-poly` Mason–Stothers, `thm:cnst-k-gen`, and `cor:cnst-k-gen`), taking `[Con23, Prop. 28]` + `[VW03]` Mason–Stothers as explicit hypothesis parameters triggered by our proved `prop_formal_det_1`.
+- `MasonStothers` formalizes the positive-characteristic Mason–Stothers theorem (`thm_abc_poly`, `[VW03]`) over `(ZMod p)[X]`, and `ExplicitGen` formalizes `[Con23, Prop. 28]` (`prop_con23_28`), `thm_cnst_k_gen`, and `cor_cnst_k_gen` unconditionally from `prop_formal_det_1` and `thm_abc_poly`, with explicit field-size bound `q ≤ (2 * max n (k^2 * ℓ + 1))^(k^2 * ℓ)` (`ℓ = (4k - 2) * (2k - 1)! + 1`).

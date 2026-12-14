@@ -9,6 +9,8 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.FieldTheory.Finite.Basic
 public import Papers.arxiv_2412_17003.CodingAndAnonymity
+public import Papers.arxiv_2412_17003.ExplicitGen
+public import Papers.arxiv_2412_17003.ExplicitK2
 public import Papers.arxiv_2412_17003.MinimalSubpairsAndDet
 public import Papers.arxiv_2412_17003.RobustnessAndMain
 
@@ -62,6 +64,36 @@ theorem nonvacuity_witness :
   have hrob : SubseqRobust (rsCode witnessAlpha 1) (1 - (2 * 1 - 1)) :=
     prop_determinant_implies_robustness (n := 1) (k := 1) (by decide) (by decide) witnessAlpha hdet
   exact cor_ano_sec_ramp (n := 1) (k := 1) (by decide) (by decide) witnessAlpha hα0 hrob
+
+/-- Unconditional non-vacuity witness for `cor_cnst_k_2` at `(n, k) = (4, 2)`. -/
+theorem nonvacuity_witness_k2 :
+    ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
+      (α : Fin 4 ↪ E),
+      Fintype.card E ≤ 8 * 4 ^ 3 ∧
+      (∀ (s : E) {ℓ : ℕ} (_hℓ : ℓ ≤ 1) (I : DistinctSeq 4 ℓ) (v : Fin ℓ → E),
+        (Finset.univ.filter fun c : Fin 1 → E ↦
+          (fun j ↦ shamirShare α 2 s c (I j)) = v).card =
+            Fintype.card E ^ (1 - ℓ)) ∧
+      (∀ {s₁ s₂ : E} {c₁ c₂ : Fin 1 → E} {A B : DistinctSeq 4 3},
+        (fun j ↦ shamirShare α 2 s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare α 2 s₂ c₂ (B j)) →
+        s₁ = s₂) :=
+  cor_cnst_k_2 (n := 4) (by decide)
+
+/-- Unconditional non-vacuity witness for `cor_cnst_k_gen` at `(n, k) = (4, 2)`. -/
+theorem nonvacuity_witness_gen_k2 :
+    ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
+      (α : Fin 4 ↪ E),
+      Fintype.card E ≤ (2 * max 4 (2 ^ 2 * cnstEll 2 + 1)) ^ (2 ^ 2 * cnstEll 2) ∧
+      (∀ (s : E) {ℓ : ℕ} (_hℓ : ℓ ≤ 2 - 1) (I : DistinctSeq 4 ℓ) (v : Fin ℓ → E),
+        (Finset.univ.filter fun c : Fin (2 - 1) → E ↦
+          (fun j ↦ shamirShare α 2 s c (I j)) = v).card =
+            Fintype.card E ^ (2 - 1 - ℓ)) ∧
+      (∀ {s₁ s₂ : E} {c₁ c₂ : Fin (2 - 1) → E} {A B : DistinctSeq 4 (2 * 2 - 1)},
+        (fun j ↦ shamirShare α 2 s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare α 2 s₂ c₂ (B j)) →
+        s₁ = s₂) :=
+  cor_cnst_k_gen (k := 2) (n := 4) (by decide) (by decide)
 
 end
 
