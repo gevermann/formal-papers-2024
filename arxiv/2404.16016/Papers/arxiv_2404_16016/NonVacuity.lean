@@ -37,6 +37,8 @@ totalizations:
   giving a unique `c > 0` with `0 < optEnt c 4`.
 * `lem_nbh_hyps`: `q = 7`, `k = 1`, `d = ![1]`, `a = ![2]` satisfies all hypotheses of
   `lem_nbh` (including `b₁ ≤ 7`).
+* `isHomogeneousTranslateOf_witness`: `P` with step `![2]` has a homogeneous translate
+  (`Q.base = 4`) and a non-homogeneous translate (`Q.base = 1`).
 * `claim_absorption_step_hyps`: `ε = 1, L = 2, Q = {3}, B 3 = {3}` satisfies
   `claim_absorption_step`.
 * `thm_main_count_explicit_den_witness`: `(1/2 : ℚ).den = 2` is `(16^(1 - 1/4) / 2)`-powersmooth
@@ -59,7 +61,7 @@ theorem egyptian_1_witness :
   refine ⟨by decide, ?_, ?_⟩
   · rw [egyptianSumRat_def]
     norm_num
-  · rw [egyptianSum_eq_ratCast]
+  · rw [egyptianSum_eq_cast_egyptianSumRat]
     have : egyptianSumRat {2, 3, 6} = 1 := by rw [egyptianSumRat_def]; norm_num
     rw [this]
     norm_num
@@ -106,16 +108,47 @@ theorem lem_nbh_hyps :
   fin_cases i
   norm_num
 
-/-- Joint hypotheses of `claim_sol_count` hold for `q = 5, T = 1, B_I = 2, B_J = 3,
+/-- Positive and negative witnesses for `ProperIntGAP.isHomogeneousTranslateOf`:
+with `P.step = ![2]`, `Q_hom.base = 4` satisfies homogeneity while `Q_nonhom.base = 1` does not. -/
+theorem isHomogeneousTranslateOf_witness :
+    ∃ P Q_hom Q_nonhom : ProperIntGAP 1,
+      Q_hom.isHomogeneousTranslateOf P 2 ∧ ¬ Q_nonhom.isHomogeneousTranslateOf P 2 := by
+  let P : ProperIntGAP 1 :=
+    { base := 0
+      step := ![2]
+      len := ![2]
+      len_pos := fun i ↦ by fin_cases i; decide
+      proper := by decide }
+  let Q_hom : ProperIntGAP 1 :=
+    { base := 4
+      step := ![2]
+      len := ![4]
+      len_pos := fun i ↦ by fin_cases i; decide
+      proper := by decide }
+  let Q_nonhom : ProperIntGAP 1 :=
+    { base := 1
+      step := ![2]
+      len := ![4]
+      len_pos := fun i ↦ by fin_cases i; decide
+      proper := by decide }
+  refine ⟨P, Q_hom, Q_nonhom, ?_, ?_⟩
+  · refine ⟨fun i ↦ by fin_cases i; rfl, fun d hd ↦ ?_, fun i ↦ by fin_cases i; norm_num [P, Q_hom]⟩
+    have hd2 : d ∣ (2 : ℤ) := by simpa [P] using hd 0
+    exact dvd_trans hd2 (by decide)
+  · intro ⟨_, hhom, _⟩
+    have h2 : (2 : ℤ) ∣ 1 := hhom 2 fun i ↦ by fin_cases i; simp [P]
+    omega
+
+/-- Joint hypotheses of `claim_sol_count` hold for `q = 5, T = 1, B_I = 2, B_J = 3`,
 `I = {2}`, `J = {3}` (`2 * 3 ≡ 1 [ZMOD 5]`, `|symmRep 5 3| ≤ 5 / 2 ≤ 3`). -/
 theorem claim_sol_count_hyps :
-    3 ≤ (5 : ℕ) ∧ 0 < (1 : ℕ) ∧ (1 : ℕ) < 5 ∧ Nat.Coprime 1 5 ∧
+    3 ≤ (5 : ℕ) ∧ 0 < (1 : ℕ) ∧ (1 : ℕ) < 5 ∧
       (0 : ℝ) ≤ 2 ∧ (2 : ℝ) * 3 ≤ (5 : ℝ) ^ 2 ∧
       (∀ i ∈ ({2} : Finset ℕ), 1 ≤ i ∧ (i : ℝ) ≤ 2) ∧
       (∀ j₀ ∈ ({3} : Finset ℤ), 0 ≤ j₀ ∧ j₀ < 5 ∧
         (∃ i ∈ ({2} : Finset ℕ), (i : ℤ) * j₀ ≡ 1 [ZMOD 5]) ∧
         |(symmRep 5 ((1 : ℕ) * j₀) : ℝ)| ≤ 3) := by
-  refine ⟨by decide, by decide, by decide, by decide, by norm_num, by norm_num, ?_, ?_⟩
+  refine ⟨by decide, by decide, by decide, by norm_num, by norm_num, ?_, ?_⟩
   · intro i hi
     simp only [Finset.mem_singleton] at hi
     subst hi

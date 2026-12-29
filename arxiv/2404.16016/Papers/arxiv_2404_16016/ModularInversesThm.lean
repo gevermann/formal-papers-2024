@@ -776,7 +776,7 @@ theorem thm_main (hCFP : HomogeneousAPBuildHyp) {δ ε : ℝ} (hδ : 0 < δ)
   let α : ℝ := ε / 8
   have hα_pos : 0 < α := by positivity
   obtain ⟨c, k, hc, hk, hCFP_app⟩ := hCFP β η hβ hη0 hη1
-  obtain ⟨C, hC, h_sol_unif⟩ := claim_sol_count_uniform
+  obtain ⟨C, hC, h_sol_unif⟩ := claim_sol_count
   obtain ⟨Q, hQ⟩ := thm_main_prime_thresholds (k := k) hδ hε0 hε1 hc hC
   refine ⟨Q, fun q hqQ hq_pp I hI_sub hI_cop hI_card r ↦ ?_⟩
   obtain ⟨hq3, hwig_q, hhalf_q, hbeta_q, hslb_q, hsub_q, hcs_q, hd2_q, hd1_q, hAZ4, hs16⟩ :=

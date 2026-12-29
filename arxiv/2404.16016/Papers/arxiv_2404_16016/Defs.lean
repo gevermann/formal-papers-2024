@@ -132,12 +132,6 @@ theorem egyptianSum_nonneg (A : Finset ℕ) : 0 ≤ egyptianSum A := by
   unfold egyptianSum
   exact sum_nonneg fun _ _ ↦ by positivity
 
-theorem egyptianSum_eq_ratCast (A : Finset ℕ) :
-    egyptianSum A = (egyptianSumRat A : ℝ) := by
-  unfold egyptianSum egyptianSumRat
-  push_cast
-  rfl
-
 theorem binEnt2_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : 0 ≤ binEnt2 p := by
   unfold binEnt2
   exact div_nonneg (Real.binEntropy_nonneg hp0 hp1) (Real.log_nonneg one_le_two)
