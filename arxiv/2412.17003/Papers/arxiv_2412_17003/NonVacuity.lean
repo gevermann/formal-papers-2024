@@ -70,37 +70,59 @@ theorem nonvacuity_witness :
       · intro hnot; exact absurd (Finset.mem_univ 1) hnot
     rw [hdet1]
     exact one_ne_zero
-  have hrob : SubseqRobust (rsCode witnessAlpha 1) (1 - (2 * 1 - 1)) :=
+  have hrob :
+      SubseqRobust (TauCeti.reedSolomonCode witnessAlpha 1 : Set (Fin 1 → ZMod 7))
+        (1 - (2 * 1 - 1)) :=
     prop_determinant_implies_robustness (n := 1) (k := 1) (by decide) (by decide) witnessAlpha hdet
   exact cor_ano_sec_ramp (n := 1) (k := 1) (by decide) (by decide) witnessAlpha hα0 hrob
 
 /-- Unconditional non-vacuity witness for `cor_cnst_k_2` at `(n, k) = (4, 2)`. -/
 theorem nonvacuity_witness_k2 :
-    ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
-      (α : Fin 4 ↪ E),
-      Fintype.card E ≤ 8 * 4 ^ 3 ∧
-      (∀ (s : E) {ℓ : ℕ} (_hℓ : ℓ ≤ 1) (I : DistinctSeq 4 ℓ) (v : Fin ℓ → E),
-        (Finset.univ.filter fun c : Fin 1 → E ↦
-          (fun j ↦ shamirShare α 2 s c (I j)) = v).card =
-            Fintype.card E ^ (1 - ℓ)) ∧
-      (∀ {s₁ s₂ : E} {c₁ c₂ : Fin 1 → E} {A B : DistinctSeq 4 3},
-        (fun j ↦ shamirShare α 2 s₁ c₁ (A j)) =
-          (fun j ↦ shamirShare α 2 s₂ c₂ (B j)) →
+    ∃ (p : ℕ) (_hp : Fact p.Prime)
+      (δ : Fin 4 ↪ ZMod p) (γ : GaloisField p 3)
+      (hγ : ∀ a b c : ZMod p,
+        algebraMap (ZMod p) (GaloisField p 3) a +
+          algebraMap (ZMod p) (GaloisField p 3) b * γ +
+          algebraMap (ZMod p) (GaloisField p 3) c * γ ^ 2 = 0 →
+        a = 0 ∧ b = 0 ∧ c = 0),
+      let _instFin : Fintype (GaloisField p 3) := Fintype.ofFinite (GaloisField p 3)
+      let _instDec : DecidableEq (GaloisField p 3) := Classical.decEq (GaloisField p 3)
+      (∀ i : Fin 4, δ i ≠ 0) ∧
+      Fintype.card (GaloisField p 3) ≤ 8 * 4 ^ 3 ∧
+      (∀ (s : GaloisField p 3) {ℓ : ℕ} (_hℓ : ℓ ≤ 1) (I : DistinctSeq 4 ℓ)
+          (v : Fin ℓ → GaloisField p 3),
+        (Finset.univ.filter fun c : Fin 1 → GaloisField p 3 ↦
+          (fun j ↦ shamirShare (explicitAlphaK2 δ γ hγ) 2 s c (I j)) = v).card =
+            Fintype.card (GaloisField p 3) ^ (1 - ℓ)) ∧
+      (∀ {s₁ s₂ : GaloisField p 3} {c₁ c₂ : Fin 1 → GaloisField p 3}
+          {A B : DistinctSeq 4 3},
+        (fun j ↦ shamirShare (explicitAlphaK2 δ γ hγ) 2 s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare (explicitAlphaK2 δ γ hγ) 2 s₂ c₂ (B j)) →
         s₁ = s₂) :=
   cor_cnst_k_2 (n := 4) (by decide)
 
 /-- Unconditional non-vacuity witness for `cor_cnst_k_gen` at `(n, k) = (4, 2)`. -/
 theorem nonvacuity_witness_gen_k2 :
-    ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
-      (α : Fin 4 ↪ E),
-      Fintype.card E ≤ (2 * max 4 (2 ^ 2 * cnstEll 2 + 1)) ^ (2 ^ 2 * cnstEll 2) ∧
-      (∀ (s : E) {ℓ : ℕ} (_hℓ : ℓ ≤ 2 - 1) (I : DistinctSeq 4 ℓ) (v : Fin ℓ → E),
-        (Finset.univ.filter fun c : Fin (2 - 1) → E ↦
-          (fun j ↦ shamirShare α 2 s c (I j)) = v).card =
-            Fintype.card E ^ (2 - 1 - ℓ)) ∧
-      (∀ {s₁ s₂ : E} {c₁ c₂ : Fin (2 - 1) → E} {A B : DistinctSeq 4 (2 * 2 - 1)},
-        (fun j ↦ shamirShare α 2 s₁ c₁ (A j)) =
-          (fun j ↦ shamirShare α 2 s₂ c₂ (B j)) →
+    ∃ (p : ℕ) (_hp : Fact p.Prime) (hn_le : 4 ≤ p)
+      (γ : GaloisField p (2 ^ 2 * cnstEll 2))
+      (hγ_deg : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < cnstEll 2 →
+        Polynomial.aeval γ P ≠ 0),
+      let _instFin : Fintype (GaloisField p (2 ^ 2 * cnstEll 2)) :=
+        Fintype.ofFinite (GaloisField p (2 ^ 2 * cnstEll 2))
+      let _instDec : DecidableEq (GaloisField p (2 ^ 2 * cnstEll 2)) :=
+        Classical.decEq (GaloisField p (2 ^ 2 * cnstEll 2))
+      Fintype.card (GaloisField p (2 ^ 2 * cnstEll 2)) ≤
+        (2 * max 4 (2 ^ 2 * cnstEll 2 + 1)) ^ (2 ^ 2 * cnstEll 2) ∧
+      (∀ (s : GaloisField p (2 ^ 2 * cnstEll 2)) {ℓ : ℕ} (_hℓ : ℓ ≤ 2 - 1)
+          (I : DistinctSeq 4 ℓ) (v : Fin ℓ → GaloisField p (2 ^ 2 * cnstEll 2)),
+        (Finset.univ.filter fun c : Fin (2 - 1) → GaloisField p (2 ^ 2 * cnstEll 2) ↦
+          (fun j ↦ shamirShare (explicitAlphaGen hn_le γ hγ_deg) 2 s c (I j)) = v).card =
+            Fintype.card (GaloisField p (2 ^ 2 * cnstEll 2)) ^ (2 - 1 - ℓ)) ∧
+      (∀ {s₁ s₂ : GaloisField p (2 ^ 2 * cnstEll 2)}
+          {c₁ c₂ : Fin (2 - 1) → GaloisField p (2 ^ 2 * cnstEll 2)}
+          {A B : DistinctSeq 4 (2 * 2 - 1)},
+        (fun j ↦ shamirShare (explicitAlphaGen hn_le γ hγ_deg) 2 s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare (explicitAlphaGen hn_le γ hγ_deg) 2 s₂ c₂ (B j)) →
         s₁ = s₂) :=
   cor_cnst_k_gen (k := 2) (n := 4) (by decide) (by decide)
 
@@ -251,7 +273,9 @@ theorem nonvacuity_thm_main_k2 :
     letI : Fintype (GaloisField 2 21) := Fintype.ofFinite _
     letI : DecidableEq (GaloisField 2 21) := Classical.decEq _
     (∃ α : Fin 4 ↪ GaloisField 2 21,
-      SubseqRobust (rsCode α 2) (4 - (2 * 2 - 1))) ∧
+      SubseqRobust
+        (TauCeti.reedSolomonCode α 2 : Set (Fin 4 → GaloisField 2 21))
+        (4 - (2 * 2 - 1))) ∧
     (∃ α : Fin 4 ↪ GaloisField 2 21,
       (∀ (s : GaloisField 2 21) {ℓ : ℕ} (_hℓ : ℓ ≤ 2 - 1)
           (I : DistinctSeq 4 ℓ) (v : Fin ℓ → GaloisField 2 21),

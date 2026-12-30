@@ -14,11 +14,11 @@
 This package formalizes the main coding-theoretic, cryptographic, and algebraic results of Con (2024):
 
 - Equating `(n - t)`-robustness against permutations, insertions, and deletions (`SubseqRobust`) with unique secret reconstruction in anonymous Shamir's secret sharing (`clm_correcting_cond`, `cor_ano_sec_ramp`).
-- The algebraic characterization of `(n - (2k - 1))`-robustness of Reed-Solomon codes `RS_{n,k}(α)` via the `(2k - 1) × (2k - 1)` matrix `V_{I,J}(α)` (`prop_algebraic_condition`).
+- The algebraic characterization of `(n - (2k - 1))`-robustness of Reed-Solomon codes `TauCeti.reedSolomonCode α k` (reusing `PaperLib.InformationTheory.Coding.ReedSolomon`) via the `(2k - 1) × (2k - 1)` matrix `V_{I,J}(α)` (`prop_algebraic_condition`).
 - Combinatorial structure of minimal equal sub-pairs (`clm_no_intersection_eq_sub_pair`, `IsDecomposition`, `decomposition_exists_unique`, `clm_two_dis_ind_in_free`) and the formal determinant non-vanishing theorem (`prop_formal_det_1`).
-- Existence of robust Reed-Solomon codes over sufficiently large finite fields via the Schwartz-Zippel lemma (`sz_lemma`, `prop_existence_first_cond`, `prop_determinant_implies_robustness`, `thm_main`).
+- Existence of robust Reed-Solomon codes over sufficiently large finite fields via the multivariate Schwartz-Zippel lemma over arbitrary finite subsets `S ⊆ F` (`sz_lemma`, `prop_existence_first_cond`, `prop_determinant_implies_robustness`, `thm_main`).
 - The explicit `k = 2` construction over cubic field extensions of fields with `char ≠ 2` (`explicitAlphaK2`, `thm_cnst_k_2`, `cor_cnst_k_2` over `F_{p^3}` with `q ≤ 8 * n^3`).
-- The general `k ≥ 2` explicit construction (`MasonStothers.thm_abc_poly`, `explicitAlphaGen`, `thm_cnst_k_gen`, `cor_cnst_k_gen`).
+- The general `k ≥ 1` explicit construction (`MasonStothers.thm_abc_poly`, `explicitAlphaGen`, `prop_cnst_abc_rs`, `thm_cnst_k_gen`, `cor_cnst_k_gen`).
 - Unconditional non-vacuity witnesses (`NonVacuity.lean`).
 
 ## Main Results
@@ -39,13 +39,14 @@ This package formalizes the main coding-theoretic, cryptographic, and algebraic 
 | Proposition 4.1 (`prop:determinant-implies-robustness`) | `Papers.arxiv_2412_17003.prop_determinant_implies_robustness` | `RobustnessAndMain` |
 | Theorem 1.1 / 4.2 (`thm:main`) | `Papers.arxiv_2412_17003.thm_main` | `RobustnessAndMain` |
 | Theorem 5.2 (`thm:cnst-k-2`) | `Papers.arxiv_2412_17003.thm_cnst_k_2` | `ExplicitK2` |
-| Corollary (`cor:cnst-k-2`) | `Papers.arxiv_2412_17003.cor_cnst_k_2` | `ExplicitK2` |
-| Theorem 5.3 / Prop. 5.6 (`thm:cnst-k-gen`) | `Papers.arxiv_2412_17003.thm_cnst_k_gen` | `ExplicitGen` |
-| Corollary 2.3 (`cor:cnst-k-gen`) | `Papers.arxiv_2412_17003.cor_cnst_k_gen` | `ExplicitGen` |
+| Corollary 1.19 (`cor:cnst-k-2`) | `Papers.arxiv_2412_17003.cor_cnst_k_2` | `ExplicitK2` |
+| Proposition 5.6 (`prop:cnst-abc-rs`) | `Papers.arxiv_2412_17003.prop_cnst_abc_rs` | `ExplicitGen` |
+| Theorem 5.3 (`thm:cnst-k-gen`) | `Papers.arxiv_2412_17003.thm_cnst_k_gen` | `ExplicitGen` |
+| Corollary 1.20 (`cor:cnst-k-gen`) | `Papers.arxiv_2412_17003.cor_cnst_k_gen` | `ExplicitGen` |
 | Mason–Stothers Theorem (`thm:abc-poly`) | `Papers.arxiv_2412_17003.thm_abc_poly` | `MasonStothers` |
 
 ## Formalization Notes
 
 - `thm_main` proves existence of an evaluation vector `α : Fin n ↪ F` such that `RS_{n,k}(α)` is `(n - (2k - 1))`-robust against permutations, insertions, and deletions under the paper's field-size hypothesis `q ≥ 200 * (C(n, 2k - 1) * (2k)!)^2`.
 - `thm_cnst_k_2` is stated over any field extension `E / F` with `2 ≠ (0 : F)` and `γ ∈ E` such that `1, γ, γ^2` are `F`-linearly independent, capturing `F_{q^3}` (or any degree-`≥ 3` extension) without fixing a concrete minimal polynomial.
-- `MasonStothers` formalizes the positive-characteristic Mason–Stothers theorem (`thm_abc_poly`, `[VW03]`) over `(ZMod p)[X]`, and `ExplicitGen` formalizes `[Con23, Prop. 28]` (`prop_con23_28`), `thm_cnst_k_gen`, and `cor_cnst_k_gen` unconditionally from `prop_formal_det_1` and `thm_abc_poly`, with explicit field-size bound `q ≤ (2 * max n (k^2 * ℓ + 1))^(k^2 * ℓ)` (`ℓ = ((2k)!)^2`).
+- `MasonStothers` formalizes the positive-characteristic Mason–Stothers theorem (`thm_abc_poly`, `[VW03]`) over `(ZMod p)[X]`, and `ExplicitGen` formalizes Proposition 5.6 (`prop_cnst_abc_rs`, universally quantified over `k ≥ 1`, prime `p > k^2 * ℓ`, `2k - 1 ≤ n ≤ p`, and extension element `γ`), `thm_cnst_k_gen`, and `cor_cnst_k_gen` (bound directly to `explicitAlphaGen`) unconditionally from `prop_formal_det_1` and `thm_abc_poly`, with explicit field-size bound `q ≤ (2 * max n (k^2 * ℓ + 1))^(k^2 * ℓ)` (`ℓ = ((2k)!)^2`). Similarly, `cor_cnst_k_2` binds the evaluation vector directly to `explicitAlphaK2 δ γ hγ`.

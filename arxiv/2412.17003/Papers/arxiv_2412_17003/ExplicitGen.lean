@@ -37,11 +37,15 @@ This module formalizes Section 5.2 of Con (arXiv:2412.17003v3):
   `α_i = (γ - (i + 1))^ℓ` where `ℓ = ((2k)!)^2`, `p > k^2 * ℓ`, and `[𝔽_p(γ) : 𝔽_p] = k^2 * ℓ`.
 - `prop_con23_28`: Formalization of the `[Con23, Prop. 28]` determinant non-vanishing argument
   using `prop_formal_det_1` and `thm_abc_poly` (`MasonStothers.lean`).
-- `thm_cnst_k_gen`: Theorem 5.3 / Proposition 5.6 (`thm:cnst-k-gen`) constructing the field
+- `prop_cnst_abc_rs`: Proposition 5.6 (`prop:cnst-abc-rs`), universally quantified over every
+  `k ≥ 1`, prime `p > k^2 * ℓ`, `2k - 1 ≤ n ≤ p`, extension field `E / 𝔽_p`, and `γ ∈ E` with
+  minimal-polynomial degree `≥ k^2 * ℓ`, proving `(n - (2k - 1))`-robustness of
+  `TauCeti.reedSolomonCode (explicitAlphaGen ...) k`.
+- `thm_cnst_k_gen`: Theorem 5.3 (`thm:cnst-k-gen`) constructing the field
   `E = GaloisField p (k^2 * ℓ)` of size `q = n^{O(k^2 ((2k)!)^2)}` (via Bertrand's postulate)
   and primitive generator `γ`, and proving `(n - (2k - 1))`-robustness.
-- `cor_cnst_k_gen`: Corollary 2.3 (`cor:cnst-k-gen`) giving an explicit deterministic fully
-  anonymous `(k - 1, 2k - 1, n)` ramp secret-sharing scheme.
+- `cor_cnst_k_gen`: Corollary 1.20 (`cor:cnst-k-gen`) giving an explicit deterministic fully
+  anonymous `(k - 1, 2k - 1, n)` ramp secret-sharing scheme using `explicitAlphaGen`.
 -/
 
 namespace Papers.arxiv_2412_17003
@@ -1023,10 +1027,59 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
 
 public section
 
-/-- **Theorem 5.3 / Proposition 5.6** (`thm:cnst-k-gen`): For `1 ≤ k` and `2k - 1 ≤ n`,
+/-- **Proposition 5.6** (`prop:cnst-abc-rs`): For every `k ≥ 1`, prime `p > k^2 * cnstEll k`,
+`2k - 1 ≤ n ≤ p`, field extension `E / 𝔽_p`, and `γ ∈ E` with no nonzero annihilating polynomial
+over `𝔽_p` of degree strictly less than `k^2 * cnstEll k`, the Reed–Solomon code
+`TauCeti.reedSolomonCode (explicitAlphaGen hn_le γ ...) k` of Construction 5.4 is
+`(n - (2k - 1))`-robust against permutations, insertions, and deletions. -/
+theorem prop_cnst_abc_rs {k n p : ℕ} [Fact p.Prime] (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n)
+    (hn_le : n ≤ p) (hp_gt : k ^ 2 * cnstEll k < p)
+    {E : Type*} [Field E] [Algebra (ZMod p) E] (γ : E)
+    (hγ_deg_full : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < k ^ 2 * cnstEll k →
+      Polynomial.aeval γ P ≠ 0) :
+    SubseqRobust
+      (TauCeti.reedSolomonCode
+        (explicitAlphaGen hn_le γ (fun P hP hlt ↦
+          hγ_deg_full P hP (hlt.trans_le (Nat.le_mul_of_pos_left _ (pow_pos hk 2))))) k :
+        Set (Fin n → E))
+      (n - (2 * k - 1)) := by
+  let hγ_deg : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < cnstEll k →
+      Polynomial.aeval γ P ≠ 0 :=
+    fun P hP hlt ↦ hγ_deg_full P hP (hlt.trans_le (Nat.le_mul_of_pos_left _ (pow_pos hk 2)))
+  by_cases hk1 : k = 1
+  · subst hk1
+    intro c hc c' hc' hne I J heq
+    obtain ⟨pc, hpc_deg, hpc_eval⟩ := TauCeti.mem_reedSolomonCode.mp hc
+    obtain ⟨pc', hpc'_deg, hpc'_eval⟩ := TauCeti.mem_reedSolomonCode.mp hc'
+    rw [Polynomial.mem_degreeLT] at hpc_deg hpc'_deg
+    have hpc_const : pc = Polynomial.C (pc.coeff 0) :=
+      Polynomial.eq_C_of_natDegree_eq_zero (by
+        by_cases h0 : pc = 0
+        · simp [h0]
+        · have hd := (Polynomial.natDegree_lt_iff_degree_lt h0).mpr hpc_deg
+          omega)
+    have hpc'_const : pc' = Polynomial.C (pc'.coeff 0) :=
+      Polynomial.eq_C_of_natDegree_eq_zero (by
+        by_cases h0 : pc' = 0
+        · simp [h0]
+        · have hd := (Polynomial.natDegree_lt_iff_degree_lt h0).mpr hpc'_deg
+          omega)
+    have h0 : pc.coeff 0 = pc'.coeff 0 := by
+      have hs := congrFun heq ⟨0, by omega⟩
+      rw [← hpc_eval, ← hpc'_eval, hpc_const, hpc'_const] at hs
+      simpa using hs
+    apply hne
+    ext i
+    rw [← hpc_eval i, ← hpc'_eval i, hpc_const, hpc'_const, h0]
+  · refine prop_determinant_implies_robustness (by omega) hn
+      (explicitAlphaGen hn_le γ hγ_deg) ?_
+    intro I J hmin
+    exact prop_con23_28 (by omega) hn hn_le hp_gt γ hγ_deg_full hγ_deg I J hmin
+
+/-- **Theorem 5.3** (`thm:cnst-k-gen`): For `1 ≤ k` and `2k - 1 ≤ n`,
 there exists a prime `p > k^2 * ℓ` (`p ≤ 2 * max n (k^2 * ℓ + 1)`), an extension field
 `E = GaloisField p (k^2 * ℓ)` of cardinality `q ≤ (2 * max n (k^2 * ℓ + 1)) ^ (k^2 * ℓ)`,
-and a primitive element `γ : E` such that `RS_{n,k}(explicitAlphaGen)` is
+and a primitive element `γ : E` such that `TauCeti.reedSolomonCode (explicitAlphaGen ...) k` is
 `(n - (2k - 1))`-robust against permutations, insertions, and deletions. -/
 theorem thm_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
     ∃ (p : ℕ) (_hp : Fact p.Prime) (hn_le : n ≤ p)
@@ -1037,7 +1090,10 @@ theorem thm_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
         Fintype.ofFinite (GaloisField p (k ^ 2 * cnstEll k))
       Fintype.card (GaloisField p (k ^ 2 * cnstEll k)) ≤
         (2 * max n (k ^ 2 * cnstEll k + 1)) ^ (k ^ 2 * cnstEll k) ∧
-      SubseqRobust (rsCode (explicitAlphaGen hn_le γ hγ_deg) k) (n - (2 * k - 1)) := by
+      SubseqRobust
+        (TauCeti.reedSolomonCode (explicitAlphaGen hn_le γ hγ_deg) k :
+          Set (Fin n → GaloisField p (k ^ 2 * cnstEll k)))
+        (n - (2 * k - 1)) := by
   classical
   let m0 : ℕ := max n (k ^ 2 * cnstEll k + 1)
   have hm0_pos : m0 ≠ 0 := by omega
@@ -1074,15 +1130,8 @@ theorem thm_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
       exact Polynomial.natDegree_le_of_dvd hdvd hP_ne
     omega
   have hγ_deg : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < cnstEll k →
-      Polynomial.aeval γ P ≠ 0 := by
-    intro P hP_ne hP_lt
-    have hk1 : 1 ≤ k ^ 2 := by
-      have : 1 * 1 ≤ k * k := Nat.mul_le_mul hk hk
-      simpa [sq] using this
-    have hle_mul : cnstEll k ≤ k ^ 2 * cnstEll k := by
-      calc cnstEll k = 1 * cnstEll k := (one_mul _).symm
-        _ ≤ k ^ 2 * cnstEll k := Nat.mul_le_mul_right _ hk1
-    exact hγ_deg_full P hP_ne (hP_lt.trans_le hle_mul)
+      Polynomial.aeval γ P ≠ 0 :=
+    fun P hP hlt ↦ hγ_deg_full P hP (hlt.trans_le (Nat.le_mul_of_pos_left _ (pow_pos hk 2)))
   let _instFin : Fintype (GaloisField p (k ^ 2 * cnstEll k)) :=
     Fintype.ofFinite (GaloisField p (k ^ 2 * cnstEll k))
   have hcard_le : Fintype.card (GaloisField p (k ^ 2 * cnstEll k)) ≤
@@ -1092,56 +1141,41 @@ theorem thm_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
       exact GaloisField.card p (k ^ 2 * cnstEll k) hdeg_pos
     rw [hc]
     exact Nat.pow_le_pow_left hp_le (k ^ 2 * cnstEll k)
-  refine ⟨p, ⟨hp_prime⟩, hn_le, γ, hγ_deg, hcard_le, ?_⟩
-  by_cases hk1 : k = 1
-  · subst hk1
-    intro c hc c' hc' hne I J heq
-    rcases hc with ⟨pc, hpc_deg, hpc_eval⟩
-    rcases hc' with ⟨pc', hpc'_deg, hpc'_eval⟩
-    have hpc_const : pc = Polynomial.C (pc.coeff 0) :=
-      Polynomial.eq_C_of_natDegree_eq_zero (by
-        by_cases h0 : pc = 0
-        · simp [h0]
-        · have hd := (Polynomial.natDegree_lt_iff_degree_lt h0).mpr hpc_deg
-          omega)
-    have hpc'_const : pc' = Polynomial.C (pc'.coeff 0) :=
-      Polynomial.eq_C_of_natDegree_eq_zero (by
-        by_cases h0 : pc' = 0
-        · simp [h0]
-        · have hd := (Polynomial.natDegree_lt_iff_degree_lt h0).mpr hpc'_deg
-          omega)
-    have h0 : pc.coeff 0 = pc'.coeff 0 := by
-      have hs := congrFun heq ⟨0, by omega⟩
-      rw [hpc_eval, hpc'_eval, hpc_const, hpc'_const] at hs
-      simpa using hs
-    apply hne
-    ext i
-    rw [hpc_eval i, hpc'_eval i, hpc_const, hpc'_const, h0]
-  · refine prop_determinant_implies_robustness (by omega) hn
-      (explicitAlphaGen hn_le γ hγ_deg) ?_
-    intro I J hmin
-    exact prop_con23_28 (by omega) hn hn_le hp_gt γ hγ_deg_full hγ_deg I J hmin
+  exact ⟨p, ⟨hp_prime⟩, hn_le, γ, hγ_deg, hcard_le,
+    prop_cnst_abc_rs hk hn hn_le hp_gt γ hγ_deg_full⟩
 
-/-- **Corollary 2.3** (`cor:cnst-k-gen`): Deterministic `(k - 1, 2k - 1, n)` fully anonymous
-ramp secret-sharing scheme over `GaloisField p (k^2 * ℓ)` of size
-`q ≤ (2 * max n (k^2 * ℓ + 1)) ^ (k^2 * ℓ)`. -/
+/-- **Corollary 1.20** (`cor:cnst-k-gen`): Explicit deterministic `(k - 1, 2k - 1, n)` fully
+anonymous ramp secret-sharing scheme using `shamirShare (explicitAlphaGen hn_le γ hγ_deg) k` over
+`GaloisField p (k^2 * ℓ)` of size `q ≤ (2 * max n (k^2 * ℓ + 1)) ^ (k^2 * ℓ)`. -/
 theorem cor_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
-    ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
-      (α : Fin n ↪ E),
-      Fintype.card E ≤ (2 * max n (k ^ 2 * cnstEll k + 1)) ^ (k ^ 2 * cnstEll k) ∧
-      (∀ (s : E) {ℓ : ℕ} (_hℓ : ℓ ≤ k - 1) (I : DistinctSeq n ℓ) (v : Fin ℓ → E),
-        (Finset.univ.filter fun c : Fin (k - 1) → E ↦
-          (fun j ↦ shamirShare α k s c (I j)) = v).card =
-            Fintype.card E ^ (k - 1 - ℓ)) ∧
-      (∀ {s₁ s₂ : E} {c₁ c₂ : Fin (k - 1) → E} {A B : DistinctSeq n (2 * k - 1)},
-        (fun j ↦ shamirShare α k s₁ c₁ (A j)) =
-          (fun j ↦ shamirShare α k s₂ c₂ (B j)) →
+    ∃ (p : ℕ) (_hp : Fact p.Prime) (hn_le : n ≤ p)
+      (γ : GaloisField p (k ^ 2 * cnstEll k))
+      (hγ_deg : ∀ P : Polynomial (ZMod p), P ≠ 0 → P.natDegree < cnstEll k →
+        Polynomial.aeval γ P ≠ 0),
+      let _instFin : Fintype (GaloisField p (k ^ 2 * cnstEll k)) :=
+        Fintype.ofFinite (GaloisField p (k ^ 2 * cnstEll k))
+      let _instDec : DecidableEq (GaloisField p (k ^ 2 * cnstEll k)) :=
+        Classical.decEq (GaloisField p (k ^ 2 * cnstEll k))
+      Fintype.card (GaloisField p (k ^ 2 * cnstEll k)) ≤
+        (2 * max n (k ^ 2 * cnstEll k + 1)) ^ (k ^ 2 * cnstEll k) ∧
+      (∀ (s : GaloisField p (k ^ 2 * cnstEll k)) {ℓ : ℕ} (_hℓ : ℓ ≤ k - 1)
+          (I : DistinctSeq n ℓ) (v : Fin ℓ → GaloisField p (k ^ 2 * cnstEll k)),
+        (Finset.univ.filter fun c : Fin (k - 1) → GaloisField p (k ^ 2 * cnstEll k) ↦
+          (fun j ↦ shamirShare (explicitAlphaGen hn_le γ hγ_deg) k s c (I j)) = v).card =
+            Fintype.card (GaloisField p (k ^ 2 * cnstEll k)) ^ (k - 1 - ℓ)) ∧
+      (∀ {s₁ s₂ : GaloisField p (k ^ 2 * cnstEll k)}
+          {c₁ c₂ : Fin (k - 1) → GaloisField p (k ^ 2 * cnstEll k)}
+          {A B : DistinctSeq n (2 * k - 1)},
+        (fun j ↦ shamirShare (explicitAlphaGen hn_le γ hγ_deg) k s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare (explicitAlphaGen hn_le γ hγ_deg) k s₂ c₂ (B j)) →
         s₁ = s₂) := by
   classical
   obtain ⟨p, hp, hn_le, γ, hγ_deg, hcard_le, hrob⟩ :=
     thm_cnst_k_gen hk hn
   let _instFin : Fintype (GaloisField p (k ^ 2 * cnstEll k)) :=
     Fintype.ofFinite (GaloisField p (k ^ 2 * cnstEll k))
+  let _instDec : DecidableEq (GaloisField p (k ^ 2 * cnstEll k)) :=
+    Classical.decEq (GaloisField p (k ^ 2 * cnstEll k))
   let α := explicitAlphaGen hn_le γ hγ_deg
   have hα0 : ∀ i : Fin n, α i ≠ 0 := by
     intro i h0
@@ -1163,8 +1197,7 @@ theorem cor_cnst_k_gen {k n : ℕ} (hk : 1 ≤ k) (hn : 2 * k - 1 ≤ n) :
       have hp1 : P.natDegree = 1 := natDegree_X_sub_C _
       omega
     exact hγ_deg P (X_sub_C_ne_zero _) hdeg (by simpa [P] using hpow)
-  refine ⟨GaloisField p (k ^ 2 * cnstEll k), inferInstance, inferInstance, inferInstance,
-    α, hcard_le, ?_⟩
+  refine ⟨p, hp, hn_le, γ, hγ_deg, hcard_le, ?_⟩
   exact cor_ano_sec_ramp (by omega) (by omega) α hα0 hrob
 
 end

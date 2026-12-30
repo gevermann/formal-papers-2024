@@ -90,6 +90,9 @@ status:
     - declaration: "Papers.arxiv_2412_17003.thm_abc_poly"
       file: "Papers/arxiv_2412_17003/MasonStothers.lean"
       sorry_count: 0
+    - declaration: "Papers.arxiv_2412_17003.prop_cnst_abc_rs"
+      file: "Papers/arxiv_2412_17003/ExplicitGen.lean"
+      sorry_count: 0
     - declaration: "Papers.arxiv_2412_17003.thm_cnst_k_gen"
       file: "Papers/arxiv_2412_17003/ExplicitGen.lean"
       sorry_count: 0

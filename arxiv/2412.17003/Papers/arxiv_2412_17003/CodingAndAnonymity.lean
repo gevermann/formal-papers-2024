@@ -20,6 +20,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import PaperLib.InformationTheory.Coding.ReedSolomon
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.FieldDivision
@@ -34,7 +35,8 @@ import Mathlib.Tactic.Ring
 # Coding Setup, Permutation-Insdel Robustness, and Anonymous Shamir Secret Sharing
 
 Formalizes Sections 1 and 2 of Roni Con (`arXiv:2412.17003v3`):
-- `DistinctSeq`, `eqAsSets`, `rsCode`: distinct-element sequences and `[n, k]` Reed–Solomon codes
+- `DistinctSeq`, `eqAsSets`: distinct-element sequences (using upstream `TauCeti.reedSolomonCode`
+  from `PaperLib.InformationTheory.Coding.ReedSolomon` for `[n, k]` Reed–Solomon codes)
 - `SubseqRobust` & `clm_correcting_cond`: characterization of `t`-permutation-insdel robustness
   via distinct-element subsequences of length `n - t`
 - `FullAnonRampScheme` & `cor_ano_sec_ramp`: fully anonymous `(k - 1, 2k - 1, n)` ramp secret
@@ -57,11 +59,6 @@ abbrev DistinctSeq (n ℓ : ℕ) := Fin ℓ ↪ Fin n
 /-- Two distinct-element sequences are equal as sets if they have the same image. -/
 @[expose] def eqAsSets {n ℓ₁ ℓ₂ : ℕ} (I : DistinctSeq n ℓ₁) (J : DistinctSeq n ℓ₂) : Prop :=
   Finset.univ.image I = Finset.univ.image J
-
-/-- `[n, k]` Reed–Solomon code `RS_{n,k}(α_1, …, α_n)` over a field `F`. -/
-@[expose] noncomputable def rsCode {F : Type*} [Field F] {n : ℕ} (α : Fin n ↪ F) (k : ℕ) :
-    Set (Fin n → F) :=
-  {c | ∃ f : Polynomial F, f.degree < (k : WithBot ℕ) ∧ ∀ i : Fin n, c i = f.eval (α i)}
 
 /-- `InsdelReach x y t` holds if `y` can be obtained from `x` by at most `t` single-symbol
 insertions or deletions. -/
@@ -345,7 +342,7 @@ and sharing polynomial `f(X) = s + ∑_{j=1}^{k-1} c_j X^j` (`k = t + 1`). -/
 
 private lemma shamirShare_eq_eval {F : Type*} [Field F] {n k : ℕ} (α : Fin n ↪ F)
     (hk : 1 ≤ k) (s : F) (c : Fin (k - 1) → F) :
-    shamirShare α k s c ∈ rsCode α k ∧
+    shamirShare α k s c ∈ (TauCeti.reedSolomonCode α k : Set (Fin n → F)) ∧
       ∃ f : Polynomial F, f.degree < (k : WithBot ℕ) ∧ f.eval 0 = s ∧
         ∀ i : Fin n, shamirShare α k s c i = f.eval (α i) := by
   let f : Polynomial F := C s + ∑ j : Fin (k - 1), C (c j) * X ^ (j.val + 1)
@@ -371,7 +368,9 @@ private lemma shamirShare_eq_eval {F : Type*} [Field F] {n k : ℕ} (α : Fin n 
     dsimp only [shamirShare, f]
     rw [eval_add, eval_C, ← coe_evalRingHom, map_sum]
     simp
-  exact ⟨⟨f, hf_deg, hf_eval⟩, ⟨f, hf_deg, hf_zero, hf_eval⟩⟩
+  exact ⟨TauCeti.mem_reedSolomonCode.mpr
+    ⟨f, Polynomial.mem_degreeLT.mpr hf_deg, fun i ↦ (hf_eval i).symm⟩,
+    ⟨f, hf_deg, hf_zero, hf_eval⟩⟩
 
 /-- **Corollary 1.18** (`cor:ano-sec-ramp`): Given an `[n, k]` RS code (`1 ≤ k`, `2k - 1 ≤ n`)
 with nonzero evaluation points `α : Fin n ↪ F` robust against `(n - 2k + 1)`-permutation-insdel,
@@ -386,7 +385,7 @@ scheme:
 theorem cor_ano_sec_ramp {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     {n k : ℕ} (hk : 1 ≤ k) (hkn : 2 * k - 1 ≤ n)
     (α : Fin n ↪ F) (hα0 : ∀ i, α i ≠ 0)
-    (hrob : SubseqRobust (rsCode α k) (n - (2 * k - 1))) :
+    (hrob : SubseqRobust (TauCeti.reedSolomonCode α k : Set (Fin n → F)) (n - (2 * k - 1))) :
     (∀ (s : F) {ℓ : ℕ} (_hℓ : ℓ ≤ k - 1) (I : DistinctSeq n ℓ) (v : Fin ℓ → F),
       (Finset.univ.filter fun c : Fin (k - 1) → F ↦
         (fun j ↦ shamirShare α k s c (I j)) = v).card =
@@ -616,11 +615,14 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
     (∀ I J : DistinctSeq n (2 * k - 1),
       (vMatrix α k I J).det ≠ 0 ∨
         ∀ v : Fin (2 * k - 1) → F, (vMatrix α k I J) *ᵥ v = 0 → IsCanonicalKernelVec v) ↔
-      SubseqRobust (rsCode α k) (n - (2 * k - 1)) := by
+      SubseqRobust (TauCeti.reedSolomonCode α k : Set (Fin n → F)) (n - (2 * k - 1)) := by
   have hlen : n - (n - (2 * k - 1)) = 2 * k - 1 := by omega
   let castEmb : Fin (n - (n - (2 * k - 1))) ≃ Fin (2 * k - 1) := Fin.castOrderIso hlen |>.toEquiv
   constructor
-  · intro hcond c ⟨f, hf_deg, hf_eval⟩ c' ⟨g, hg_deg, hg_eval⟩ hne I J heq
+  · intro hcond c hc c' hc' hne I J heq
+    obtain ⟨f, hf_deg, hf_eval⟩ := TauCeti.mem_reedSolomonCode.mp hc
+    obtain ⟨g, hg_deg, hg_eval⟩ := TauCeti.mem_reedSolomonCode.mp hc'
+    rw [Polynomial.mem_degreeLT] at hf_deg hg_deg
     let I' : DistinctSeq n (2 * k - 1) := castEmb.symm.toEmbedding.trans I
     let J' : DistinctSeq n (2 * k - 1) := castEmb.symm.toEmbedding.trans J
     let v : Fin (2 * k - 1) → F := fun j ↦
@@ -701,7 +703,7 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
         rw [hsplit]
         simp only [Finset.sum_neg_distrib]
         ring
-      rw [hmul_row, ← hf_eval (I' r), ← hg_eval (J' r)]
+      rw [hmul_row, hf_eval (I' r), hg_eval (J' r)]
       have hr : c (I' r) = c' (J' r) := congrFun heq (castEmb.symm r)
       rw [hr, sub_self]
     have hv_can : IsCanonicalKernelVec v := by
@@ -743,7 +745,7 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
           rw [coeff_eq_zero_of_natDegree_lt (by omega), coeff_eq_zero_of_natDegree_lt (by omega)]
     apply hne
     ext i
-    rw [hf_eval i, hg_eval i, hfg]
+    rw [← hf_eval i, ← hg_eval i, hfg]
   · intro hrob I J
     classical
     by_cases hdet : (vMatrix α k I J).det ≠ 0
@@ -933,8 +935,10 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
           simp only [neg_mul, Finset.sum_neg_distrib, sub_neg_eq_add]
           rw [add_assoc]
         exact sub_eq_zero.mp (hdiff.trans hr_ker)
-      exact hrob c ⟨f, hf_deg, fun _ ↦ rfl⟩ c' ⟨g, hg_deg, fun _ ↦ rfl⟩ hcc'_ne
-        (castEmb.toEmbedding.trans I) (castEmb.toEmbedding.trans J) heq_sub
+      exact hrob c
+        (TauCeti.mem_reedSolomonCode.mpr ⟨f, Polynomial.mem_degreeLT.mpr hf_deg, fun _ ↦ rfl⟩)
+        c' (TauCeti.mem_reedSolomonCode.mpr ⟨g, Polynomial.mem_degreeLT.mpr hg_deg, fun _ ↦ rfl⟩)
+        hcc'_ne (castEmb.toEmbedding.trans I) (castEmb.toEmbedding.trans J) heq_sub
 
 end Papers.arxiv_2412_17003
 

@@ -22,7 +22,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 # Schwartz–Zippel Lemma and Existence of Robust RS Evaluation Points (Section 3.1 & 3.3)
 
 This module formalizes:
-- `sz_lemma` (Lemma 3.1): multivariate Schwartz–Zippel lemma over a finite field.
+- `sz_lemma` (Lemma 3.1): multivariate Schwartz–Zippel lemma over any finite subset of a field.
 - `prop_existence_first_cond` (Proposition 3.11 / `prop:existance-first-cond`): existence of
   pairwise distinct evaluation points over a sufficiently large finite field satisfying the
   determinant condition for all `(I, J)` with at most `k` minimal equal sub-pairs.
@@ -36,14 +36,15 @@ open Matrix MvPolynomial
 
 /-! ### Schwartz–Zippel Lemma (Lemma 3.1) -/
 
-/-- **Lemma 3.1** (`lem:sz-lemma`): Over any finite field `F`, a nonzero multivariate polynomial
-`P : MvPolynomial (Fin m) F` of total degree at most `d` has at most `d * |F|^(m - 1)` roots in
-`F^m` (for `m ≥ 1`). -/
-theorem sz_lemma {F : Type*} [Field F] [Fintype F] [DecidableEq F]
-    {m : ℕ} (hm : 1 ≤ m) (P : MvPolynomial (Fin m) F) (hP : P ≠ 0) (d : ℕ)
+/-- **Lemma 3.1** (`lem:sz-lemma`): Over any field `F` and finite subset `S ⊆ F`, a nonzero
+multivariate polynomial `P : MvPolynomial (Fin m) F` of total degree at most `d` has at most
+`d * |S|^(m - 1)` roots in `S^m` (for `m ≥ 1`). -/
+theorem sz_lemma {F : Type*} [Field F] [DecidableEq F]
+    {m : ℕ} (hm : 1 ≤ m) (S : Finset F) (P : MvPolynomial (Fin m) F) (hP : P ≠ 0) (d : ℕ)
     (hdeg : P.totalDegree ≤ d) :
-    (Finset.univ.filter fun a : Fin m → F ↦ MvPolynomial.eval a P = 0).card ≤
-      d * Fintype.card F ^ (m - 1) := by
+    ((Fintype.piFinset fun _ : Fin m ↦ S).filter fun a : Fin m → F ↦
+      MvPolynomial.eval a P = 0).card ≤
+      d * S.card ^ (m - 1) := by
   induction m, hm using Nat.le_induction generalizing d with
   | base =>
     let φ : MvPolynomial (Fin 1) F →+* Polynomial F :=
@@ -89,25 +90,28 @@ theorem sz_lemma {F : Type*} [Field F] [Fintype F] [DecidableEq F]
         subst hi
         simp only [map_mul, Polynomial.eval_mul, hp]
         simp [φ]
-    have hcard : (Finset.univ.filter fun a : Fin 1 → F ↦ MvPolynomial.eval a P = 0).card ≤
+    have hcard :
+        ((Fintype.piFinset fun _ : Fin 1 ↦ S).filter fun a : Fin 1 → F ↦
+          MvPolynomial.eval a P = 0).card ≤
         (φ P).roots.toFinset.card := by
       refine Finset.card_le_card_of_injOn (fun a ↦ a 0) (fun a ha ↦ ?_)
         (fun a _ b _ hab ↦ by ext i; rw [Subsingleton.elim i 0]; exact hab)
-      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at ha
+      simp only [Finset.mem_coe, Finset.mem_filter] at ha
       have heval' : (φ P).eval (a 0) = MvPolynomial.eval (fun _ ↦ a 0) P := heval P (a 0)
       change a 0 ∈ (φ P).roots.toFinset
       rw [Multiset.mem_toFinset, Polynomial.mem_roots hp_ne, Polynomial.IsRoot.def, heval']
       have ha_eq : (fun _ : Fin 1 ↦ a 0) = a :=
         funext fun i ↦ congrArg a (Subsingleton.elim i 0).symm
       rw [ha_eq]
-      exact ha
-    calc (Finset.univ.filter fun a : Fin 1 → F ↦ MvPolynomial.eval a P = 0).card
+      exact ha.right
+    calc ((Fintype.piFinset fun _ : Fin 1 ↦ S).filter fun a : Fin 1 → F ↦
+            MvPolynomial.eval a P = 0).card
         ≤ (φ P).roots.toFinset.card := hcard
       _ ≤ (φ P).roots.card := Multiset.toFinset_card_le _
       _ ≤ (φ P).natDegree := Polynomial.card_roots' (φ P)
       _ ≤ P.totalDegree := hp_deg
       _ ≤ d := hdeg
-      _ = d * Fintype.card F ^ (1 - 1) := by simp
+      _ = d * S.card ^ (1 - 1) := by simp
   | succ m hm ih =>
     let Q : Polynomial (MvPolynomial (Fin m) F) := MvPolynomial.finSuccEquiv F m P
     have hQ_ne : Q ≠ 0 :=
@@ -131,7 +135,7 @@ theorem sz_lemma {F : Type*} [Field F] [Fintype F] [DecidableEq F]
         exact Finset.le_sup (f := fun μ : Fin (m + 1) →₀ ℕ ↦ μ.sum fun _ e ↦ e) hmem_supp
       exact hL_le.trans hdeg
     let eFin : (Fin (m + 1) → F) ≃ F × (Fin m → F) :=
-      ⟨fun a ↦ (a 0, Fin.tail a), fun p ↦ Fin.cons p.1 p.2,
+      ⟨fun a ↦ (a 0, Fin.tail a), fun p ↦ Fin.cons p.fst p.snd,
         fun a ↦ Fin.cons_self_tail a, fun p ↦ by simp⟩
     have heval_cons : ∀ (x : F) (a' : Fin m → F),
         MvPolynomial.eval (Fin.cons x a') P =
@@ -149,103 +153,113 @@ theorem sz_lemma {F : Type*} [Field F] [Fintype F] [DecidableEq F]
           | zero => simp [MvPolynomial.finSuccEquiv_X_zero, hp]
           | succ j => simp [MvPolynomial.finSuccEquiv_X_succ, hp]
       exact hgen P
-    let rootsAll := Finset.univ.filter fun a : Fin (m + 1) → F ↦ MvPolynomial.eval a P = 0
-    let rootsPairs := Finset.univ.filter fun p : F × (Fin m → F) ↦
-      (Q.map (MvPolynomial.eval p.2)).eval p.1 = 0
+    let Sm : Finset (Fin m → F) := Fintype.piFinset fun _ : Fin m ↦ S
+    let rootsAll := (Fintype.piFinset fun _ : Fin (m + 1) ↦ S).filter
+      fun a : Fin (m + 1) → F ↦ MvPolynomial.eval a P = 0
+    let rootsPairs := (S ×ˢ Sm).filter fun p : F × (Fin m → F) ↦
+      (Q.map (MvPolynomial.eval p.snd)).eval p.fst = 0
     have hcard_eq : rootsAll.card = rootsPairs.card := by
       refine Finset.card_bij (fun a _ ↦ eFin a) (fun a ha ↦ ?_)
         (fun a b _ _ h ↦ eFin.injective h) (fun p hp ↦ ?_)
-      · simp only [rootsAll, Finset.mem_filter, Finset.mem_univ, true_and] at ha
-        simp only [rootsPairs, Finset.mem_filter, Finset.mem_univ, true_and, eFin,
-          Equiv.coe_fn_mk]
+      · simp only [rootsAll, Finset.mem_filter, Fintype.mem_piFinset] at ha
+        obtain ⟨haS, ha0⟩ := ha
+        simp only [rootsPairs, Sm, Finset.mem_filter, Finset.mem_product, Fintype.mem_piFinset,
+          eFin, Equiv.coe_fn_mk]
+        refine ⟨⟨haS 0, fun j ↦ haS j.succ⟩, ?_⟩
         rw [← heval_cons, Fin.cons_self_tail]
-        exact ha
+        exact ha0
       · refine ⟨eFin.symm p, ?_, eFin.apply_symm_apply p⟩
-        simp only [rootsPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hp
-        simp only [rootsAll, Finset.mem_filter, Finset.mem_univ, true_and, eFin,
+        simp only [rootsPairs, Sm, Finset.mem_filter, Finset.mem_product,
+          Fintype.mem_piFinset] at hp
+        obtain ⟨⟨hp1, hp2⟩, hp0⟩ := hp
+        simp only [rootsAll, Finset.mem_filter, Fintype.mem_piFinset, eFin,
           Equiv.coe_fn_symm_mk]
+        refine ⟨fun i ↦ Fin.cases hp1 hp2 i, ?_⟩
         rw [heval_cons]
-        exact hp
+        exact hp0
     rw [hcard_eq]
-    let badA' := Finset.univ.filter fun a' : Fin m → F ↦ MvPolynomial.eval a' L = 0
-    let goodA' := Finset.univ.filter fun a' : Fin m → F ↦ MvPolynomial.eval a' L ≠ 0
+    let badA' := Sm.filter fun a' : Fin m → F ↦ MvPolynomial.eval a' L = 0
+    let goodA' := Sm.filter fun a' : Fin m → F ↦ MvPolynomial.eval a' L ≠ 0
     have hsplit : rootsPairs.card =
-        (rootsPairs.filter fun p ↦ p.2 ∈ badA').card +
-        (rootsPairs.filter fun p ↦ p.2 ∈ goodA').card := by
-      rw [← Finset.card_filter_add_card_filter_not (s := rootsPairs) (p := fun p ↦ p.2 ∈ badA')]
+        (rootsPairs.filter fun p ↦ p.snd ∈ badA').card +
+        (rootsPairs.filter fun p ↦ p.snd ∈ goodA').card := by
+      rw [← Finset.card_filter_add_card_filter_not (s := rootsPairs) (p := fun p ↦ p.snd ∈ badA')]
       congr 2
       ext p
-      simp [badA', goodA']
-    have hbad : (rootsPairs.filter fun p ↦ p.2 ∈ badA').card ≤
-        L.totalDegree * Fintype.card F ^ m := by
-      have hsub : rootsPairs.filter (fun p ↦ p.2 ∈ badA') ⊆
-          (Finset.univ : Finset F) ×ˢ badA' := by
+      simp only [Finset.mem_filter, rootsPairs, Finset.mem_product, badA', goodA']
+      tauto
+    have hbad : (rootsPairs.filter fun p ↦ p.snd ∈ badA').card ≤
+        L.totalDegree * S.card ^ m := by
+      have hsub : rootsPairs.filter (fun p ↦ p.snd ∈ badA') ⊆ S ×ˢ badA' := by
         intro p hp
-        simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and] at hp ⊢
-        exact hp.2
-      calc (rootsPairs.filter fun p ↦ p.2 ∈ badA').card
-          ≤ ((Finset.univ : Finset F) ×ˢ badA').card := Finset.card_le_card hsub
-        _ = Fintype.card F * badA'.card := by rw [Finset.card_product, Finset.card_univ]
-        _ ≤ Fintype.card F * (L.totalDegree * Fintype.card F ^ (m - 1)) :=
+        simp only [Finset.mem_filter, Finset.mem_product, rootsPairs] at hp ⊢
+        exact ⟨hp.left.left.left, hp.right⟩
+      calc (rootsPairs.filter fun p ↦ p.snd ∈ badA').card
+          ≤ (S ×ˢ badA').card := Finset.card_le_card hsub
+        _ = S.card * badA'.card := Finset.card_product S badA'
+        _ ≤ S.card * (L.totalDegree * S.card ^ (m - 1)) :=
             Nat.mul_le_mul_left _ (ih L hL_ne L.totalDegree le_rfl)
-        _ = L.totalDegree * (Fintype.card F * Fintype.card F ^ (m - 1)) := by ring
-        _ = L.totalDegree * Fintype.card F ^ m := by
+        _ = L.totalDegree * (S.card * S.card ^ (m - 1)) := by ring
+        _ = L.totalDegree * S.card ^ m := by
             rw [← pow_succ', show m - 1 + 1 = m by omega]
-    have hgood : (rootsPairs.filter fun p ↦ p.2 ∈ goodA').card ≤ r * Fintype.card F ^ m := by
-      have hbij : (rootsPairs.filter fun p ↦ p.2 ∈ goodA').card =
-          ∑ a' ∈ goodA', (Finset.univ.filter fun x : F ↦
+    have hgood : (rootsPairs.filter fun p ↦ p.snd ∈ goodA').card ≤ r * S.card ^ m := by
+      have hbij : (rootsPairs.filter fun p ↦ p.snd ∈ goodA').card =
+          ∑ a' ∈ goodA', (S.filter fun x : F ↦
             (Q.map (MvPolynomial.eval a')).eval x = 0).card := by
         have hfib := Finset.sum_fiberwise_of_maps_to
-          (s := rootsPairs.filter fun p ↦ p.2 ∈ goodA') (t := goodA')
-          (g := fun p ↦ p.2) (f := fun _ ↦ (1 : ℕ))
-          (fun p hp ↦ (Finset.mem_filter.mp hp).2)
+          (s := rootsPairs.filter fun p ↦ p.snd ∈ goodA') (t := goodA')
+          (g := fun p ↦ p.snd) (f := fun _ ↦ (1 : ℕ))
+          (fun p hp ↦ (Finset.mem_filter.mp hp).right)
         rw [Finset.card_eq_sum_ones, ← hfib]
-        refine Finset.sum_congr rfl fun a' _ ↦ ?_
+        refine Finset.sum_congr rfl fun a' ha' ↦ ?_
         rw [Finset.card_eq_sum_ones]
-        refine Finset.sum_bij (fun p _ ↦ p.1) (fun p hp ↦ ?_) (fun p₁ hp₁ p₂ hp₂ h ↦ ?_)
+        refine Finset.sum_bij (fun p _ ↦ p.fst) (fun p hp ↦ ?_) (fun p₁ hp₁ p₂ hp₂ h ↦ ?_)
           (fun x hx ↦ ?_) (fun _ _ ↦ rfl)
-        · simp only [Finset.mem_filter, Finset.mem_univ, true_and, rootsPairs] at hp ⊢
-          rw [← hp.2]
-          exact hp.1.1
+        · simp only [Finset.mem_filter, rootsPairs, Finset.mem_product] at hp ⊢
+          refine ⟨hp.left.left.left.left, ?_⟩
+          rw [← hp.right]
+          exact hp.left.left.right
         · simp only [Finset.mem_filter] at hp₁ hp₂
-          exact Prod.ext h (hp₁.2.trans hp₂.2.symm)
-        · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+          exact Prod.ext h (hp₁.right.trans hp₂.right.symm)
+        · simp only [Finset.mem_filter] at hx
+          have ha'Sm : a' ∈ Sm := (Finset.mem_filter.mp ha').left
           refine ⟨(x, a'), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr
-            ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, ‹a' ∈ goodA'›⟩, rfl⟩, rfl⟩
+            ⟨Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx.left, ha'Sm⟩, hx.right⟩,
+              ha'⟩, rfl⟩, rfl⟩
       rw [hbij]
-      calc ∑ a' ∈ goodA', (Finset.univ.filter fun x : F ↦
+      calc ∑ a' ∈ goodA', (S.filter fun x : F ↦
               (Q.map (MvPolynomial.eval a')).eval x = 0).card
           ≤ ∑ _a' ∈ goodA', r := by
             refine Finset.sum_le_sum fun a' ha' ↦ ?_
-            simp only [goodA', Finset.mem_filter, Finset.mem_univ, true_and] at ha'
+            simp only [goodA', Finset.mem_filter] at ha'
             let pa' := Q.map (MvPolynomial.eval a')
             have hpa'_coeff : pa'.coeff r ≠ 0 := by
               rw [Polynomial.coeff_map]
-              exact ha'
+              exact ha'.right
             have hpa'_ne : pa' ≠ 0 := fun h ↦ hpa'_coeff (by simp [h])
             have hpa'_deg : pa'.natDegree ≤ r := Polynomial.natDegree_map_le
-            have hsub_roots : (Finset.univ.filter fun x : F ↦ pa'.eval x = 0).card ≤
+            have hsub_roots : (S.filter fun x : F ↦ pa'.eval x = 0).card ≤
                 pa'.roots.toFinset.card := by
               refine Finset.card_le_card_of_injOn id (fun x hx ↦ ?_) (fun _ _ _ _ h ↦ h)
-              simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hx
+              simp only [Finset.mem_coe, Finset.mem_filter] at hx
               simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hpa'_ne,
                 Polynomial.IsRoot.def]
-              exact hx
+              exact hx.right
             exact hsub_roots.trans ((Multiset.toFinset_card_le _).trans
               ((Polynomial.card_roots' pa').trans hpa'_deg))
         _ = goodA'.card * r := by simp
-        _ ≤ (Finset.univ : Finset (Fin m → F)).card * r :=
-            Nat.mul_le_mul_right _ (Finset.card_le_univ _)
-        _ = r * Fintype.card F ^ m := by
-            rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, mul_comm]
+        _ ≤ Sm.card * r := Nat.mul_le_mul_right _ (Finset.card_filter_le _ _)
+        _ = r * S.card ^ m := by
+            rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+              mul_comm]
     calc rootsPairs.card
-        = (rootsPairs.filter fun p ↦ p.2 ∈ badA').card +
-          (rootsPairs.filter fun p ↦ p.2 ∈ goodA').card := hsplit
-      _ ≤ L.totalDegree * Fintype.card F ^ m + r * Fintype.card F ^ m :=
+        = (rootsPairs.filter fun p ↦ p.snd ∈ badA').card +
+          (rootsPairs.filter fun p ↦ p.snd ∈ goodA').card := hsplit
+      _ ≤ L.totalDegree * S.card ^ m + r * S.card ^ m :=
           Nat.add_le_add hbad hgood
-      _ = (r + L.totalDegree) * Fintype.card F ^ m := by ring
-      _ ≤ d * Fintype.card F ^ m := Nat.mul_le_mul_right _ hdeg_sum
-      _ = d * Fintype.card F ^ (m + 1 - 1) := by simp
+      _ = (r + L.totalDegree) * S.card ^ m := by ring
+      _ ≤ d * S.card ^ m := Nat.mul_le_mul_right _ hdeg_sum
+      _ = d * S.card ^ (m + 1 - 1) := by simp
 
 /-! ### Existence of Evaluation Points (Proposition 3.11 / `prop:existance-first-cond`) -/
 
@@ -597,7 +611,11 @@ theorem prop_existence_first_cond_count {F : Type*} [Field F] [Fintype F]
           rw [mul_assoc]
           exact Nat.mul_le_mul_right _ hgood_card
       _ = 2 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) := by ring
-  have hroots := sz_lemma (by omega : 1 ≤ n) bigPoly hbig_ne bigPoly.totalDegree le_rfl
+  have hroots : (Finset.univ.filter fun a : Fin n → F ↦ MvPolynomial.eval a bigPoly = 0).card ≤
+      bigPoly.totalDegree * Fintype.card F ^ (n - 1) := by
+    simpa [Fintype.piFinset_univ] using
+      sz_lemma (by omega : 1 ≤ n) (Finset.univ : Finset F) bigPoly hbig_ne
+        bigPoly.totalDegree le_rfl
   have hbad_bound : 100 * (Finset.univ.filter fun a : Fin n → F ↦
       MvPolynomial.eval a bigPoly = 0).card ≤ Fintype.card F ^ n := by
     have h100_deg : 100 * bigPoly.totalDegree ≤ Fintype.card F := by

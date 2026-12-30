@@ -68,9 +68,10 @@ theorem thm_cnst_k_2 {F E : Type*} [Field F] [Field E] [Algebra F E]
     (hγ : ∀ a b c : F,
       algebraMap F E a + algebraMap F E b * γ + algebraMap F E c * γ ^ 2 = 0 →
         a = 0 ∧ b = 0 ∧ c = 0) :
-    SubseqRobust (rsCode (explicitAlphaK2 δ γ hγ) 2) (n - 3) := by
+    SubseqRobust
+      (TauCeti.reedSolomonCode (explicitAlphaK2 δ γ hγ) 2 : Set (Fin n → E)) (n - 3) := by
   let α := explicitAlphaK2 δ γ hγ
-  change SubseqRobust (rsCode α 2) (n - (2 * 2 - 1))
+  change SubseqRobust (TauCeti.reedSolomonCode α 2 : Set (Fin n → E)) (n - (2 * 2 - 1))
   refine prop_determinant_implies_robustness (k := 2) (by omega) (by omega) α ?_
   intro I J hmin hdet
   let a0 : F := δ (I 0)
@@ -182,21 +183,33 @@ theorem thm_cnst_k_2 {F E : Type*} [Field F] [Field E] [Algebra F E]
     simpa [hcard3] using Finset.card_le_card hsub
   omega
 
-/-- **Corollary** (`cor:cnst-k-2`): For every `n ≥ 3`, there exists a prime `p ≤ 2 * n` and
-a finite field `E = GaloisField p 3` of cardinality `q = p ^ 3 ≤ 8 * n ^ 3` (`q = O(n^3)`)
-together with an explicit evaluation vector `α : Fin n ↪ E` yielding a fully anonymous
-`(1, 3, n)` ramp secret-sharing scheme over `E`. -/
+/-- **Corollary 1.19** (`cor:cnst-k-2`): For every `n ≥ 3`, there exist a prime `p ≤ 2 * n`,
+nonzero distinct elements `δ : Fin n ↪ ZMod p`, and `γ : GaloisField p 3` with `1, γ, γ^2`
+linearly independent over `ZMod p` such that `GaloisField p 3` has cardinality
+`q = p ^ 3 ≤ 8 * n ^ 3` (`q = O(n^3)`) and Shamir's scheme with the explicit Construction 5.1
+evaluation vector `explicitAlphaK2 δ γ hγ` is a fully anonymous `(1, 3, n)` ramp secret-sharing
+scheme over `GaloisField p 3`. -/
 theorem cor_cnst_k_2 {n : ℕ} (hn : 3 ≤ n) :
-    ∃ (E : Type) (_hF : Field E) (_hFin : Fintype E) (_hDec : DecidableEq E)
-      (α : Fin n ↪ E),
-      Fintype.card E ≤ 8 * n ^ 3 ∧
-      (∀ (s : E) {ℓ : ℕ} (_hℓ : ℓ ≤ 1) (I : DistinctSeq n ℓ) (v : Fin ℓ → E),
-        (Finset.univ.filter fun c : Fin 1 → E ↦
-          (fun j ↦ shamirShare α 2 s c (I j)) = v).card =
-            Fintype.card E ^ (1 - ℓ)) ∧
-      (∀ {s₁ s₂ : E} {c₁ c₂ : Fin 1 → E} {A B : DistinctSeq n 3},
-        (fun j ↦ shamirShare α 2 s₁ c₁ (A j)) =
-          (fun j ↦ shamirShare α 2 s₂ c₂ (B j)) →
+    ∃ (p : ℕ) (_hp : Fact p.Prime)
+      (δ : Fin n ↪ ZMod p) (γ : GaloisField p 3)
+      (hγ : ∀ a b c : ZMod p,
+        algebraMap (ZMod p) (GaloisField p 3) a +
+          algebraMap (ZMod p) (GaloisField p 3) b * γ +
+          algebraMap (ZMod p) (GaloisField p 3) c * γ ^ 2 = 0 →
+        a = 0 ∧ b = 0 ∧ c = 0),
+      let _instFin : Fintype (GaloisField p 3) := Fintype.ofFinite (GaloisField p 3)
+      let _instDec : DecidableEq (GaloisField p 3) := Classical.decEq (GaloisField p 3)
+      (∀ i : Fin n, δ i ≠ 0) ∧
+      Fintype.card (GaloisField p 3) ≤ 8 * n ^ 3 ∧
+      (∀ (s : GaloisField p 3) {ℓ : ℕ} (_hℓ : ℓ ≤ 1) (I : DistinctSeq n ℓ)
+          (v : Fin ℓ → GaloisField p 3),
+        (Finset.univ.filter fun c : Fin 1 → GaloisField p 3 ↦
+          (fun j ↦ shamirShare (explicitAlphaK2 δ γ hγ) 2 s c (I j)) = v).card =
+            Fintype.card (GaloisField p 3) ^ (1 - ℓ)) ∧
+      (∀ {s₁ s₂ : GaloisField p 3} {c₁ c₂ : Fin 1 → GaloisField p 3}
+          {A B : DistinctSeq n 3},
+        (fun j ↦ shamirShare (explicitAlphaK2 δ γ hγ) 2 s₁ c₁ (A j)) =
+          (fun j ↦ shamirShare (explicitAlphaK2 δ γ hγ) 2 s₂ c₂ (B j)) →
         s₁ = s₂) := by
   classical
   obtain ⟨p, hp_prime, hn_lt_p, hp_le⟩ := Nat.bertrand n (by omega)
@@ -264,8 +277,9 @@ theorem cor_cnst_k_2 {n : ℕ} (hn : 3 ≤ n) :
       simpa [P] using this
   let α := explicitAlphaK2 δ γ hγ_lin
   have hα0 : ∀ i : Fin n, α i ≠ 0 := fun i h0 ↦
-    hδ0 i (hγ_lin (δ i) (δ i ^ 2) 0 (by simpa [α, explicitAlphaK2] using h0)).1
+    hδ0 i (hγ_lin (δ i) (δ i ^ 2) 0 (by simpa [α, explicitAlphaK2] using h0)).left
   let _instFin : Fintype (GaloisField p 3) := Fintype.ofFinite (GaloisField p 3)
+  let _instDec : DecidableEq (GaloisField p 3) := Classical.decEq (GaloisField p 3)
   have hcard_le : Fintype.card (GaloisField p 3) ≤ 8 * n ^ 3 := by
     have hc : Fintype.card (GaloisField p 3) = p ^ 3 := by
       rw [← Nat.card_eq_fintype_card]
@@ -273,7 +287,7 @@ theorem cor_cnst_k_2 {n : ℕ} (hn : 3 ≤ n) :
     rw [hc]
     calc p ^ 3 ≤ (2 * n) ^ 3 := Nat.pow_le_pow_left hp_le 3
       _ = 8 * n ^ 3 := by ring
-  refine ⟨GaloisField p 3, inferInstance, inferInstance, inferInstance, α, hcard_le, ?_⟩
+  refine ⟨p, ⟨hp_prime⟩, δ, γ, hγ_lin, hδ0, hcard_le, ?_⟩
   exact cor_ano_sec_ramp (by omega) (by omega) α hα0 (thm_cnst_k_2 hchar hn δ γ hγ_lin)
 
 end

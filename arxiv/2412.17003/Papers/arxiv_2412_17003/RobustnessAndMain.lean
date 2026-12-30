@@ -466,7 +466,7 @@ theorem prop_determinant_implies_robustness {F : Type*} [Field F]
     {n k : ℕ} (hk : 1 ≤ k) (hkn : 2 * k - 1 ≤ n) (α : Fin n ↪ F)
     (hdet : ∀ I J : DistinctSeq n (2 * k - 1),
       (minEqualSubpairs I J).card ≤ k → (vMatrix α k I J).det ≠ 0) :
-    SubseqRobust (rsCode α k) (n - (2 * k - 1)) := by
+    SubseqRobust (TauCeti.reedSolomonCode α k : Set (Fin n → F)) (n - (2 * k - 1)) := by
   classical
   rw [← prop_algebraic_condition hk hkn α]
   intro I J
@@ -842,7 +842,8 @@ and deletions. -/
 theorem thm_main {F : Type*} [Field F] [Fintype F]
     {n k : ℕ} (hk : 2 ≤ k) (hkn : 2 * k - 1 ≤ n)
     (hq : 200 * (Nat.choose n (2 * k - 1) * Nat.factorial (2 * k)) ^ 2 ≤ Fintype.card F) :
-    ∃ α : Fin n ↪ F, SubseqRobust (rsCode α k) (n - (2 * k - 1)) := by
+    ∃ α : Fin n ↪ F,
+      SubseqRobust (TauCeti.reedSolomonCode α k : Set (Fin n → F)) (n - (2 * k - 1)) := by
   have hq' : 200 * (Nat.choose n (2 * k - 1)) ^ 2 * Nat.factorial (2 * k - 1) * k * (k - 1) ≤
       Fintype.card F := by
     have hfact : Nat.factorial (2 * k) = 2 * k * Nat.factorial (2 * k - 1) := by
@@ -939,10 +940,11 @@ theorem cor_ano_sec_ramp_exists {F : Type*} [Field F] [Fintype F] [DecidableEq F
       change (e i).val = 0 at h0
       rw [h0] at hm
       exact (Finset.mem_erase.mp hm).1 rfl
-    have hrob : SubseqRobust (rsCode α 1) (n - (2 * 1 - 1)) := by
+    have hrob : SubseqRobust (TauCeti.reedSolomonCode α 1 : Set (Fin n → F)) (n - (2 * 1 - 1)) := by
       intro c hc c' hc' hne I J heq
-      rcases hc with ⟨p, hp_deg, hp_eval⟩
-      rcases hc' with ⟨q, hq_deg, hq_eval⟩
+      obtain ⟨p, hp_deg, hp_eval⟩ := TauCeti.mem_reedSolomonCode.mp hc
+      obtain ⟨q, hq_deg, hq_eval⟩ := TauCeti.mem_reedSolomonCode.mp hc'
+      rw [Polynomial.mem_degreeLT] at hp_deg hq_deg
       have hp_const : p = Polynomial.C (p.coeff 0) :=
         Polynomial.eq_C_of_natDegree_eq_zero (by
           by_cases hp0 : p = 0
@@ -957,11 +959,11 @@ theorem cor_ano_sec_ramp_exists {F : Type*} [Field F] [Fintype F] [DecidableEq F
             omega)
       have h0 : p.coeff 0 = q.coeff 0 := by
         have hs := congrFun heq ⟨0, by omega⟩
-        rw [hp_eval, hq_eval, hp_const, hq_const] at hs
+        rw [← hp_eval, ← hq_eval, hp_const, hq_const] at hs
         simpa using hs
       apply hne
       ext i
-      rw [hp_eval i, hq_eval i, hp_const, hq_const, h0]
+      rw [← hp_eval i, ← hq_eval i, hp_const, hq_const, h0]
     exact ⟨α, cor_ano_sec_ramp hk hkn α hα0 hrob⟩
   · have hk2 : 2 ≤ k := by omega
     obtain ⟨α₀, hrob₀⟩ := thm_main hk2 hkn hq
@@ -984,12 +986,18 @@ theorem cor_ano_sec_ramp_exists {F : Type*} [Field F] [Fintype F] [DecidableEq F
       exact (Finset.mem_sdiff.mp hs).2 himg
     let α : Fin n ↪ F :=
       ⟨fun i ↦ α₀ i + s, fun a b hab ↦ α₀.injective (add_right_cancel hab)⟩
-    have hrs_eq : rsCode α k = rsCode α₀ k := by
+    have hrs_eq : (TauCeti.reedSolomonCode α k : Set (Fin n → F)) =
+        (TauCeti.reedSolomonCode α₀ k : Set (Fin n → F)) := by
       have hshift : ∀ (c : F) (α₁ : Fin n ↪ F) (v : Fin n → F),
-          v ∈ rsCode (⟨fun i ↦ α₁ i + c, fun a b h ↦ α₁.injective (add_right_cancel h)⟩) k →
-          v ∈ rsCode α₁ k := by
-        rintro c α₁ v ⟨p, hp_deg, hp_eval⟩
-        refine ⟨p.comp (Polynomial.X + Polynomial.C c), ?_, fun i ↦ ?_⟩
+          v ∈ (TauCeti.reedSolomonCode
+            (⟨fun i ↦ α₁ i + c, fun a b h ↦ α₁.injective (add_right_cancel h)⟩ : Fin n ↪ F) k :
+              Set (Fin n → F)) →
+          v ∈ (TauCeti.reedSolomonCode α₁ k : Set (Fin n → F)) := by
+        intro c α₁ v hv
+        obtain ⟨p, hp_deg, hp_eval⟩ := TauCeti.mem_reedSolomonCode.mp hv
+        rw [Polynomial.mem_degreeLT] at hp_deg
+        refine TauCeti.mem_reedSolomonCode.mpr
+          ⟨p.comp (Polynomial.X + Polynomial.C c), Polynomial.mem_degreeLT.mpr ?_, fun i ↦ ?_⟩
         · by_cases hpc0 : p.comp (Polynomial.X + Polynomial.C c) = 0
           · simp [hpc0]
           · have hp0 : p ≠ 0 := fun h0 ↦ hpc0 (by simp [h0])
@@ -1001,7 +1009,9 @@ theorem cor_ano_sec_ramp_exists {F : Type*} [Field F] [Fintype F] [DecidableEq F
                 _ = p.natDegree := mul_one _
             rw [Polynomial.degree_eq_natDegree hpc0]
             exact_mod_cast hle.trans_lt ((Polynomial.natDegree_lt_iff_degree_lt hp0).mpr hp_deg)
-        · rw [hp_eval, Polynomial.eval_comp]; simp; rfl
+        · rw [Polynomial.eval_comp]
+          simp only [Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+          exact hp_eval i
       ext v
       constructor
       · exact hshift s α₀ v
@@ -1012,7 +1022,7 @@ theorem cor_ano_sec_ramp_exists {F : Type*} [Field F] [Fintype F] [DecidableEq F
           ext i; change (α₀ i + s) + -s = α₀ i; ring
         rw [hα_neg] at hshift_back
         exact hshift_back hv
-    have hrob : SubseqRobust (rsCode α k) (n - (2 * k - 1)) := by
+    have hrob : SubseqRobust (TauCeti.reedSolomonCode α k : Set (Fin n → F)) (n - (2 * k - 1)) := by
       rw [hrs_eq]
       exact hrob₀
     exact ⟨α, cor_ano_sec_ramp hk hkn α hs_mem hrob⟩
