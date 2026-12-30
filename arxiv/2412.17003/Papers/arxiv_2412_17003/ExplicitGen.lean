@@ -211,7 +211,7 @@ private lemma gcd_finset_rootMultiplicity_dvd {β : Type*} {p : ℕ} [Fact p.Pri
           hu_unit.ne_zero),
         hu_mult0, add_zero]
       exact hW_mult a haT
-    · have hs_ne' : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr hs0
+    · have hs_ne' : s.Nonempty := Finset.ne_empty_iff_nonempty.mp hs0
       have haT : a ∈ insert a s := Finset.mem_insert_self a s
       have ih' := ih hs_ne' (fun b hb ↦ hW_ne b (Finset.mem_insert_of_mem hb))
         (fun b hb ↦ hW_mult b (Finset.mem_insert_of_mem hb))
@@ -437,7 +437,7 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
     apply hμ
     refine Finset.sum_eq_zero fun σ _ ↦ ?_
     have hne : monσ σ ≠ μ := fun heq ↦ hnot (Finset.mem_image.mpr ⟨σ, Finset.mem_univ σ, heq⟩)
-    simp [hne]
+    simp [hne.symm]
   have hsupp_card : P.support.card ≤ Nat.factorial (2 * k - 1) := by
     refine (Finset.card_le_card hsupp_sub).trans ?_
     exact (Finset.card_image_le).trans (by simp [Fintype.card_perm])
@@ -452,13 +452,11 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
     · left
       by_contra hnot
       have hne : I (σ c) ≠ x := fun heq ↦ hnot ⟨σ c, heq⟩
-      simp only [Finsupp.single_apply] at hc
-      split_ifs at hc <;> contradiction
+      simp [hne.symm] at hc
     · right
       by_contra hnot
       have hne : J (σ c) ≠ x := fun heq ↦ hnot ⟨σ c, heq⟩
-      simp only [Finsupp.single_apply] at hc
-      split_ifs at hc <;> contradiction
+      simp [hne.symm] at hc
   have hsupp_deg : ∀ μ ∈ P.support, ∑ x : Fin n, μ x = k * (k - 1) := by
     intro μ hμ
     obtain ⟨σ, _, rfl⟩ := Finset.mem_image.mp (hsupp_sub hμ)
@@ -473,8 +471,8 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
             refine Finset.sum_congr rfl fun c _ ↦ ?_
             split_ifs with h0 hlt
             · simp
-            · simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-            · simp only [Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+            · simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+            · simp only [Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       _ = k * (k - 1) := hcol_sum
   have hQ_sum : ∑ μ ∈ P.support,
       C (P.coeff μ) * ∏ x : Fin n, (X - C ((x.val + 1 : ℕ) : ZMod p)) ^ (cnstEll k * μ x) = 0 := by
@@ -779,7 +777,7 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
     intro c hc j
     by_contra hcj_ne
     let μ₀' := (eT (swap0 0)).val
-    have hμ₀'_mem : μ₀' ∈ T := (eT (swap0 0)).2
+    have hμ₀'_mem : μ₀' ∈ T := (eT (swap0 0)).property
     let T' := T.erase μ₀'
     let f' : (Fin n →₀ ℕ) → Polynomial (ZMod p) := fun μ ↦
       if h : μ ∈ T' then
@@ -802,7 +800,7 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
           refine (Finset.sum_bij (s := Finset.univ) (t := T')
             (fun j' _ ↦ (eT (swap0 j'.succ)).val) ?_ ?_ ?_ ?_).symm
           · intro j' _
-            refine Finset.mem_erase.mpr ⟨?_, (eT (swap0 j'.succ)).2⟩
+            refine Finset.mem_erase.mpr ⟨?_, (eT (swap0 j'.succ)).property⟩
             intro heq
             have h1 : eT (swap0 j'.succ) = eT (swap0 0) := Subtype.ext heq
             exact Fin.succ_ne_zero j' (swap0.injective (eT.injective h1))
@@ -823,14 +821,14 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
         rw [hbij]
         refine Finset.sum_congr rfl fun j' _ ↦ ?_
         have hmem' : (eT (swap0 j'.succ)).val ∈ T' := by
-          refine Finset.mem_erase.mpr ⟨?_, (eT (swap0 j'.succ)).2⟩
+          refine Finset.mem_erase.mpr ⟨?_, (eT (swap0 j'.succ)).property⟩
           intro heq
           exact Fin.succ_ne_zero j' (swap0.injective (eT.injective (Subtype.ext heq)))
         have hj'_eq : ∀ hne, Fin.pred (swap0.symm (eT.symm ⟨(eT (swap0 j'.succ)).val,
             (Finset.mem_erase.mp hmem').2⟩)) hne = j' := fun hne ↦ by
           ext; simp
         simp only [f', hmem', ↓reduceDIte, hj'_eq, Polynomial.mul_comp, mul_assoc]
-        have hGUj := hGU (eT (swap0 j'.succ)).val (eT (swap0 j'.succ)).2
+        have hGUj := hGU (eT (swap0 j'.succ)).val (eT (swap0 j'.succ)).property
         have hY_eq : Y j'.succ = U (eT (swap0 j'.succ)).val := by simp [Y, Fin.succ_ne_zero]
         rw [hY_eq]
         calc (c j').comp (X ^ p) *
@@ -840,7 +838,7 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
           _ = G * ((c j').comp (X ^ p) * U (eT (swap0 j'.succ)).val) := by ring
       rw [heq_sum, hc, mul_zero]
     have hμj_mem : (eT (swap0 j.succ)).val ∈ T' := by
-      refine Finset.mem_erase.mpr ⟨?_, (eT (swap0 j.succ)).2⟩
+      refine Finset.mem_erase.mpr ⟨?_, (eT (swap0 j.succ)).property⟩
       intro heq
       exact Fin.succ_ne_zero j (swap0.injective (eT.injective (Subtype.ext heq)))
     have hf'_ne : f' (eT (swap0 j.succ)).val ≠ 0 := by
@@ -848,7 +846,7 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
       have hj_eq : ∀ hne, Fin.pred (swap0.symm (eT.symm ⟨(eT (swap0 j.succ)).val,
           (Finset.mem_erase.mp hμj_mem).2⟩)) hne = j := fun hne ↦ by ext; simp
       rw [hj_eq]
-      exact mul_ne_zero hcj_ne (hf_ne _ (eT (swap0 j.succ)).2)
+      exact mul_ne_zero hcj_ne (hf_ne _ (eT (swap0 j.succ)).property)
     have hPred' : Pred T' :=
       ⟨(Finset.erase_subset _ _).trans hT_sub, ⟨_, hμj_mem⟩, f', ⟨_, hμj_mem, hf'_ne⟩, hT'_sum⟩
     have hle : c_min ≤ T'.card := Nat.find_min' hex_card ⟨T', rfl, hPred'⟩
@@ -863,8 +861,8 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
       simp [Nat.mod_eq_of_lt (by omega : 1 < m + 1)] at hval
     let μ₁ := (eT 0).val
     let μ₂ := (eT 1).val
-    have hμ₁ : μ₁ ∈ T := (eT 0).2
-    have hμ₂ : μ₂ ∈ T := (eT 1).2
+    have hμ₁ : μ₁ ∈ T := (eT 0).property
+    have hμ₂ : μ₂ ∈ T := (eT 1).property
     have hμ_ne : μ₁ ≠ μ₂ := fun heq ↦ hj_ne (eT.injective (Subtype.ext heq))
     obtain ⟨x, _, hx_ge⟩ := hdiff_mult μ₁ hμ₁ μ₂ hμ₂ hμ_ne
     let α : K := ι ((x.val + 1 : ℕ) : ZMod p)
@@ -904,7 +902,7 @@ private lemma prop_con23_28 {k n p : ℕ} [Fact p.Prime] (hk : 2 ≤ k) (_hn : 2
   have hnu_le : ∀ j : Fin (m + 1), nu (Y j) ≤ 4 * k - 2 := by
     intro j
     let μ := (eT (swap0 j)).val
-    have hμ : μ ∈ T := (eT (swap0 j)).2
+    have hμ : μ ∈ T := (eT (swap0 j)).property
     have hsub_roots :
         (((Y j).map ι).roots.toFinset.filter fun α ↦ ¬ p ∣ ((Y j).map ι).rootMultiplicity α) ⊆
           (Finset.univ.image (fun x : Fin n ↦ ι ((x.val + 1 : ℕ) : ZMod p))).filter

@@ -379,7 +379,7 @@ theorem prop_existence_first_cond_count {F : Type*} [Field F] [Fintype F]
         (vMatrix Xint k ij.1 ij.2 (σ c) c).totalDegree = k * (k - 1) := by
       have hterm : ∀ c : Fin (2 * k - 1),
           (vMatrix Xint k ij.1 ij.2 (σ c) c).totalDegree =
-            if c.1 = 0 then 0 else if c.1 < k then c.1 else c.1 - k + 1 := by
+            if c.val = 0 then 0 else if c.val < k then c.val else c.val - k + 1 := by
         intro c
         simp only [vMatrix]
         split_ifs with h0 hlt
@@ -391,56 +391,56 @@ theorem prop_existence_first_cond_count {F : Type*} [Field F] [Fintype F]
       let eCast : Fin ((2 * k - 2) + 1) ≃ Fin (2 * k - 1) :=
         (Fin.castOrderIso hlen1).toEquiv
       rw [← Equiv.sum_comp eCast, Fin.sum_univ_succAbove _ 0]
-      have h0 : (if (eCast 0).1 = 0 then 0 else if (eCast 0).1 < k then (eCast 0).1
-          else (eCast 0).1 - k + 1) = 0 := rfl
+      have h0 : (if (eCast 0).val = 0 then 0 else if (eCast 0).val < k then (eCast 0).val
+          else (eCast 0).val - k + 1) = 0 := rfl
       rw [h0, zero_add]
       have heq_len : 2 * k - 2 = (k - 1) + (k - 1) := by omega
       let e : Fin (2 * k - 2) ≃ Fin (k - 1) ⊕ Fin (k - 1) :=
         (Fin.castOrderIso heq_len).toEquiv.trans finSumFinEquiv.symm
       rw [← Equiv.sum_comp e.symm, Fintype.sum_sum_type]
       have h1 : ∀ j : Fin (k - 1),
-          (if (eCast (e.symm (Sum.inl j)).succ).1 = 0 then 0
-            else if (eCast (e.symm (Sum.inl j)).succ).1 < k
-              then (eCast (e.symm (Sum.inl j)).succ).1
-              else (eCast (e.symm (Sum.inl j)).succ).1 - k + 1) =
-            j.1 + 1 := by
+          (if (eCast (e.symm (Sum.inl j)).succ).val = 0 then 0
+            else if (eCast (e.symm (Sum.inl j)).succ).val < k
+              then (eCast (e.symm (Sum.inl j)).succ).val
+              else (eCast (e.symm (Sum.inl j)).succ).val - k + 1) =
+            j.val + 1 := by
         intro j
-        have hv : (eCast (e.symm (Sum.inl j)).succ).1 = j.1 + 1 := by
+        have hv : (eCast (e.symm (Sum.inl j)).succ).val = j.val + 1 := by
           simp [eCast, e]
-        have hlt : j.1 + 1 < k := by have := j.isLt; omega
+        have hlt : j.val + 1 < k := by have := j.isLt; omega
         rw [hv]
         split_ifs <;> omega
       have h2 : ∀ j : Fin (k - 1),
-          (if (eCast (e.symm (Sum.inr j)).succ).1 = 0 then 0
-            else if (eCast (e.symm (Sum.inr j)).succ).1 < k
-              then (eCast (e.symm (Sum.inr j)).succ).1
-              else (eCast (e.symm (Sum.inr j)).succ).1 - k + 1) =
-            j.1 + 1 := by
+          (if (eCast (e.symm (Sum.inr j)).succ).val = 0 then 0
+            else if (eCast (e.symm (Sum.inr j)).succ).val < k
+              then (eCast (e.symm (Sum.inr j)).succ).val
+              else (eCast (e.symm (Sum.inr j)).succ).val - k + 1) =
+            j.val + 1 := by
         intro j
-        have hv : (eCast (e.symm (Sum.inr j)).succ).1 = k + j.1 := by
+        have hv : (eCast (e.symm (Sum.inr j)).succ).val = k + j.val := by
           simp [eCast, e]; omega
-        have hne0 : k + j.1 ≠ 0 := by omega
-        have hnlt : ¬ (k + j.1 < k) := by omega
+        have hne0 : k + j.val ≠ 0 := by omega
+        have hnlt : ¬ (k + j.val < k) := by omega
         rw [hv]
         split_ifs <;> omega
       have hsums : (∑ x : Fin (k - 1),
-          (if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).1 = 0 then 0
-            else if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).1 < k
-              then (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).1
+          (if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).val = 0 then 0
+            else if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).val < k
+              then (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).val
               else
-                (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).1 - k + 1)) +
+                (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl x)))).val - k + 1)) +
           (∑ x : Fin (k - 1),
-          (if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).1 = 0 then 0
-            else if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).1 < k
-              then (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).1
+          (if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).val = 0 then 0
+            else if (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).val < k
+              then (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).val
               else
-                (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).1 - k + 1)) =
-          (∑ j : Fin (k - 1), (j.1 + 1)) + ∑ j : Fin (k - 1), (j.1 + 1) := by
+                (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr x)))).val - k + 1)) =
+          (∑ j : Fin (k - 1), (j.val + 1)) + ∑ j : Fin (k - 1), (j.val + 1) := by
         congr 1
         · exact Finset.sum_congr rfl fun j _ ↦ by convert h1 j <;> simp
         · exact Finset.sum_congr rfl fun j _ ↦ by convert h2 j <;> simp
       rw [hsums]
-      have hsum_id : 2 * ∑ j : Fin (k - 1), (j.1 + 1) = k * (k - 1) := by
+      have hsum_id : 2 * ∑ j : Fin (k - 1), (j.val + 1) = k * (k - 1) := by
         rw [Fin.sum_univ_eq_sum_range (fun i ↦ i + 1) (k - 1)]
         have hgauss := Finset.sum_range_id_mul_two k
         have hshift : ∑ i ∈ Finset.range (k - 1), (i + 1) = ∑ i ∈ Finset.range k, i := by

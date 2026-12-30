@@ -540,7 +540,7 @@ theorem prop_determinant_implies_robustness {F : Type*} [Field F]
             simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_assoc, ← Finset.mul_sum]
             ring }
       let Φ : (Fin (2 * k - 1) → F) →ₗ[F] (minEqualSubpairs I J' → F) :=
-        { toFun := fun z C ↦ ∑ r ∈ C.1, z r
+        { toFun := fun z C ↦ ∑ r ∈ C.val, z r
           map_add' := fun x y ↦ by ext C; simp [Finset.sum_add_distrib]
           map_smul' := fun c x ↦ by ext C; simp [Finset.mul_sum, smul_eq_mul] }
       have hD_le_ker : LinearMap.range D ≤ LinearMap.ker Φ := by
@@ -639,7 +639,7 @@ theorem prop_determinant_implies_robustness {F : Type*} [Field F]
         have hdim_span : Module.finrank F (Submodule.span F {e0}) = 1 := by
           let φ : F ≃ₗ[F] Submodule.span F {e0} :=
             { toFun := fun a ↦ ⟨a • e0, Submodule.smul_mem _ _ (Submodule.subset_span rfl)⟩
-              invFun := fun x ↦ x.1 ⟨0, hk⟩
+              invFun := fun x ↦ x.val ⟨0, hk⟩
               map_add' := fun a b ↦ Subtype.ext (add_smul a b e0)
               map_smul' := fun a b ↦ Subtype.ext (mul_smul a b e0)
               left_inv := fun a ↦ by simp [e0]
@@ -662,33 +662,33 @@ theorem prop_determinant_implies_robustness {F : Type*} [Field F]
           exact hC.1.1
         choose pick hpick_mem using hpick
         let z : Fin (2 * k - 1) → F := fun r ↦
-          if hC : ∃ C : minEqualSubpairs I J', pick C.1 C.2 = r then y hC.choose else 0
+          if hC : ∃ C : minEqualSubpairs I J', pick C.val C.property = r then y hC.choose else 0
         refine ⟨z, ?_⟩
         ext ⟨C, hC⟩
         simp only [Φ, LinearMap.coe_mk, AddHom.coe_mk]
         rw [Finset.sum_eq_single (pick C hC)]
-        · have hex : ∃ C' : minEqualSubpairs I J', pick C'.1 C'.2 = pick C hC :=
+        · have hex : ∃ C' : minEqualSubpairs I J', pick C'.val C'.property = pick C hC :=
             ⟨⟨C, hC⟩, rfl⟩
           simp only [z, hex, ↓reduceDIte]
           congr 1
           by_contra hneC
           have hdisj := clm_no_intersection_eq_sub_pair I J'
-            (Finset.mem_filter.mp hex.choose.2).2 (Finset.mem_filter.mp hC).2
+            (Finset.mem_filter.mp hex.choose.property).2 (Finset.mem_filter.mp hC).2
             (fun h ↦ hneC (Subtype.ext h))
-          have hm1 : pick hex.choose.1 hex.choose.2 ∈ hex.choose.1 :=
-            hpick_mem hex.choose.1 hex.choose.2
+          have hm1 : pick hex.choose.val hex.choose.property ∈ hex.choose.val :=
+            hpick_mem hex.choose.val hex.choose.property
           have hm2 : pick C hC ∈ C := hpick_mem C hC
           rw [hex.choose_spec] at hm1
           exact Finset.disjoint_left.mp hdisj hm1 hm2
         · intro r hr hne
-          by_cases hex' : ∃ C' : minEqualSubpairs I J', pick C'.1 C'.2 = r
+          by_cases hex' : ∃ C' : minEqualSubpairs I J', pick C'.val C'.property = r
           · exfalso
             obtain ⟨C', hC'⟩ := hex'
-            have hCC' : C = C'.1 := by
+            have hCC' : C = C'.val := by
               by_contra hneC
               have hdisj := clm_no_intersection_eq_sub_pair I J'
-                (Finset.mem_filter.mp hC).2 (Finset.mem_filter.mp C'.2).2 hneC
-              exact Finset.disjoint_left.mp hdisj hr (hC' ▸ hpick_mem C'.1 C'.2)
+                (Finset.mem_filter.mp hC).2 (Finset.mem_filter.mp C'.property).2 hneC
+              exact Finset.disjoint_left.mp hdisj hr (hC' ▸ hpick_mem C'.val C'.property)
             subst hCC'
             exact hne hC'.symm
           · simp only [z, hex', ↓reduceDIte]
@@ -933,10 +933,10 @@ theorem cor_ano_sec_ramp_exists {F : Type*} [Field F] [Fintype F] [DecidableEq F
     obtain ⟨S, hS_sub, hS_card⟩ := Finset.exists_subset_card_eq hcard_er
     let e : Fin n ≃ S := Fintype.equivOfCardEq (by simp [Fintype.card_coe, hS_card])
     let α : Fin n ↪ F :=
-      ⟨fun i ↦ (e i).1, fun a b hab ↦ e.injective (Subtype.ext hab)⟩
+      ⟨fun i ↦ (e i).val, fun a b hab ↦ e.injective (Subtype.ext hab)⟩
     have hα0 : ∀ i, α i ≠ 0 := fun i h0 ↦ by
-      have hm := hS_sub (e i).2
-      change (e i).1 = 0 at h0
+      have hm := hS_sub (e i).property
+      change (e i).val = 0 at h0
       rw [h0] at hm
       exact (Finset.mem_erase.mp hm).1 rfl
     have hrob : SubseqRobust (rsCode α 1) (n - (2 * 1 - 1)) := by

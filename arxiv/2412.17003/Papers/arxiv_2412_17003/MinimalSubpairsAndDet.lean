@@ -206,7 +206,7 @@ theorem clm_two_dis_ind_in_free {n s : ℕ} (hs : 2 ≤ s) (I J : DistinctSeq n 
   let Si : Finset (Fin s) := Finset.univ.erase i
   have hSi_ne : Si.Nonempty := by
     have : 1 < s := by omega
-    let j : Fin s := ⟨if i.1 = 0 then 1 else 0, by split_ifs <;> omega⟩
+    let j : Fin s := ⟨if i.val = 0 then 1 else 0, by split_ifs <;> omega⟩
     have hj : j ≠ i := fun h ↦ by
       have := congrArg Fin.val h
       dsimp [j] at this
@@ -275,9 +275,9 @@ private lemma minEqualSubpairs_empty_iff {n m : ℕ} (I J : DistinctSeq n m) :
 /-- Monomial exponent vector of entry `(r, c)` in the formal matrix `V_{I,J}(X)`. -/
 noncomputable def vMatrixExp {n k : ℕ} (I J : DistinctSeq n (2 * k - 1))
     (r c : Fin (2 * k - 1)) : Fin n →₀ ℕ :=
-  if c.1 = 0 then 0
-  else if c.1 < k then Finsupp.single (I r) c.1
-  else Finsupp.single (J r) (c.1 - k + 1)
+  if c.val = 0 then 0
+  else if c.val < k then Finsupp.single (I r) c.val
+  else Finsupp.single (J r) (c.val - k + 1)
 
 private lemma vMatrix_X_eq_monomial {n k : ℕ} (I J : DistinctSeq n (2 * k - 1))
     (r c : Fin (2 * k - 1)) :
@@ -316,22 +316,22 @@ private lemma det_vMatrix_X_coeff {n k : ℕ} (I J : DistinctSeq n (2 * k - 1))
     intro σ
     rw [← map_intCast (MvPolynomial.C : ℤ →+* MvPolynomial (Fin n) ℤ),
       MvPolynomial.coeff_C_mul, MvPolynomial.coeff_monomial]
-    split_ifs
-    · rw [mul_one]; rfl
-    · rw [mul_zero]
+    by_cases h : (∑ c : Fin (2 * k - 1), vMatrixExp I J (σ c) c) = μ
+    · subst h; simp
+    · simp [h, Ne.symm h]
   rw [Finset.sum_congr rfl fun σ _ ↦ hcoeff σ]
   rw [Finset.sum_filter]
 
 private lemma vMatrixExp_apply_var {n k : ℕ} (I J : DistinctSeq n (2 * k - 1))
     (r c : Fin (2 * k - 1)) (x : Fin n) :
     vMatrixExp I J r c x =
-      (if c.1 = 0 then 0
-      else if c.1 < k then (if I r = x then c.1 else 0)
-      else (if J r = x then c.1 - k + 1 else 0)) := by
+      (if c.val = 0 then 0
+      else if c.val < k then (if I r = x then c.val else 0)
+      else (if J r = x then c.val - k + 1 else 0)) := by
   simp only [vMatrixExp]
-  by_cases h0 : c.1 = 0
+  by_cases h0 : c.val = 0
   · simp [h0]
-  · by_cases hlt : c.1 < k
+  · by_cases hlt : c.val < k
     · by_cases h : I r = x
       · simp [h0, hlt, h]
       · simp only [h0, hlt, ↓reduceIte, h]
@@ -396,7 +396,7 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
           rw [(minEqualSubpairs_empty_iff _ _).mpr hfree', Finset.card_empty]
           omega
         exact ⟨i, j, hij, Or.inr ⟨hj_notin, Or.inr hi_notin⟩, emb, hemb_mem, hmin'⟩
-      · have hne : (minEqualSubpairs I J).Nonempty := Finset.nonempty_iff_ne_empty.mpr hempty
+      · have hne : (minEqualSubpairs I J).Nonempty := Finset.ne_empty_iff_nonempty.mp hempty
         have haux_emb : ∀ (i j : Fin (2 * (k + 1) - 1)) (hij : i ≠ j)
             (S₀ : Finset (Fin (2 * (k + 1) - 1))) (hS₀ : S₀ ∈ minEqualSubpairs I J)
             (hS₀_hit : i ∈ S₀ ∨ j ∈ S₀),
@@ -667,7 +667,7 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
             · omega
             · exfalso; exact hij (I.injective h1).symm
             · omega
-            · have : (σ.symm j).1 ≤ 2 * k := by have := (σ.symm j).isLt; omega
+            · have : (σ.symm j).val ≤ 2 * k := by have := (σ.symm j).isLt; omega
               omega
             · omega
           have heq1 : vMatrixExp I J (σ (σ.symm i)) (σ.symm i) (I i) = k := by omega
@@ -745,14 +745,14 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
             · exact Fin.ext (by dsimp [colK]; omega)
             · omega
             · exfalso
-              have hle : (σ.symm i).1 ≤ 2 * k := by have := (σ.symm i).isLt; omega
-              have hne2k : (σ.symm i).1 ≠ 2 * k := fun h ↦ hsymm_i_ne_2K (Fin.ext h)
+              have hle : (σ.symm i).val ≤ 2 * k := by have := (σ.symm i).isLt; omega
+              have hne2k : (σ.symm i).val ≠ 2 * k := fun h ↦ hsymm_i_ne_2K (Fin.ext h)
               omega
             · omega
           exact ⟨(σ.symm_apply_eq.mp hsymm_i).symm, hσ2K⟩
       -- Relate permutations `σ` with `σ colK = i ∧ σ col2K = j` to permutations of `Fin (2*k - 1)`
       have hcolEmb_val : ∀ c : Fin (2 * k - 1),
-          (colEmb c).1 = if c.1 < k then c.1 else c.1 + 1 := by
+          (colEmb c).val = if c.val < k then c.val else c.val + 1 := by
         intro c
         -- `Scols = (univ.erase colK).erase col2K` has elements `0..k-1` then `k+1..2k-1`
         have hc_lt := c.isLt
@@ -760,17 +760,17 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
         have hmono : StrictMono (Scols.orderEmbOfFin hScols) :=
           (Scols.orderEmbOfFin hScols).strictMono
         have h_eq_order : ∀ x : Fin (2 * k - 1),
-            ((Scols.orderEmbOfFin hScols) x).1 = if x.1 < k then x.1 else x.1 + 1 := by
+            ((Scols.orderEmbOfFin hScols) x).val = if x.val < k then x.val else x.val + 1 := by
           -- `f x := ⟨if x.1 < k then x.1 else x.1 + 1, _⟩` is `Fin (2*k-1) ↪o Fin (2*(k+1)-1)`
           -- with range `Scols`, so by uniqueness of `orderEmbOfFin` it equals `Scols.orderEmbOfFin`
           let f : Fin (2 * k - 1) ↪o Fin (2 * (k + 1) - 1) :=
             OrderEmbedding.ofStrictMono
-              (fun x ↦ ⟨if x.1 < k then x.1 else x.1 + 1, by split_ifs <;> omega⟩)
+              (fun x ↦ ⟨if x.val < k then x.val else x.val + 1, by split_ifs <;> omega⟩)
               (fun a b hab ↦ by
                 simp only [Fin.lt_def] at hab ⊢
                 split_ifs <;> omega)
           have hf_val : ∀ x : Fin (2 * k - 1),
-              (f x).1 = if x.1 < k then x.1 else x.1 + 1 := fun _ ↦ rfl
+              (f x).val = if x.val < k then x.val else x.val + 1 := fun _ ↦ rfl
           have hf_range : Set.range f = (Scols : Set (Fin (2 * (k + 1) - 1))) := by
             ext y
             simp only [Set.mem_range, Finset.mem_coe, Scols, Finset.mem_erase, Finset.mem_univ,
@@ -778,20 +778,20 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
             constructor
             · rintro ⟨x, rfl⟩
               refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-              · have hv : (f x).1 = 2 * k := congrArg Fin.val h
+              · have hv : (f x).val = 2 * k := congrArg Fin.val h
                 rw [hf_val] at hv; split_ifs at hv <;> have := x.isLt <;> omega
-              · have hv : (f x).1 = k := congrArg Fin.val h
+              · have hv : (f x).val = k := congrArg Fin.val h
                 rw [hf_val] at hv; split_ifs at hv <;> omega
             · rintro ⟨hy2k, hyk⟩
-              have hyk' : y.1 ≠ k := fun h ↦ hyk (Fin.ext h)
-              have hy2k' : y.1 ≠ 2 * k := fun h ↦ hy2k (Fin.ext h)
+              have hyk' : y.val ≠ k := fun h ↦ hyk (Fin.ext h)
+              have hy2k' : y.val ≠ 2 * k := fun h ↦ hy2k (Fin.ext h)
               have hylt := y.isLt
-              by_cases h : y.1 < k
-              · refine ⟨⟨y.1, by omega⟩, Fin.ext ?_⟩
+              by_cases h : y.val < k
+              · refine ⟨⟨y.val, by omega⟩, Fin.ext ?_⟩
                 rw [hf_val]; simp [h]
-              · refine ⟨⟨y.1 - 1, by omega⟩, Fin.ext ?_⟩
+              · refine ⟨⟨y.val - 1, by omega⟩, Fin.ext ?_⟩
                 rw [hf_val]
-                have hnot : ¬ (y.1 - 1 < k) := by omega
+                have hnot : ¬ (y.val - 1 < k) := by omega
                 simp [hnot]; omega
           have heq_emb : Scols.orderEmbOfFin hScols = f := by
             refine RelEmbedding.ext fun x ↦ ?_
@@ -806,20 +806,20 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
         intro r c
         have hcv := hcolEmb_val c
         simp only [vMatrixExp, I', J', Function.Embedding.trans_apply]
-        by_cases hc0 : c.1 = 0
-        · have hcv0 : (colEmb c).1 = 0 := by rw [hcv]; split_ifs <;> omega
+        by_cases hc0 : c.val = 0
+        · have hcv0 : (colEmb c).val = 0 := by rw [hcv]; split_ifs <;> omega
           simp [hc0, hcv0]
-        · by_cases hck : c.1 < k
-          · have hcv1 : (colEmb c).1 = c.1 := by rw [hcv]; simp [hck]
+        · by_cases hck : c.val < k
+          · have hcv1 : (colEmb c).val = c.val := by rw [hcv]; simp [hck]
             rw [hcv1]
             simp only [hc0, hck, ↓reduceIte]
             rw [ite_eq_left_iff]
             intro h
             exfalso; omega
-          · have hcv1 : (colEmb c).1 = c.1 + 1 := by rw [hcv]; simp [hck]
-            have hcv0 : (colEmb c).1 ≠ 0 := by rw [hcv1]; omega
-            have hcvk1 : ¬ ((colEmb c).1 < k + 1) := by rw [hcv1]; omega
-            have hsub : (colEmb c).1 - (k + 1) + 1 = c.1 - k + 1 := by rw [hcv1]; omega
+          · have hcv1 : (colEmb c).val = c.val + 1 := by rw [hcv]; simp [hck]
+            have hcv0 : (colEmb c).val ≠ 0 := by rw [hcv1]; omega
+            have hcvk1 : ¬ ((colEmb c).val < k + 1) := by rw [hcv1]; omega
+            have hsub : (colEmb c).val - (k + 1) + 1 = c.val - k + 1 := by rw [hcv1]; omega
             simp only [hc0, hck, hcv0, hcvk1, hsub, ↓reduceIte]
       -- Construct `τ₀` mapping `colK ↦ i`, `col2K ↦ j`, `colEmb c ↦ emb c`
       let eCols : Fin (2 * k - 1) ≃ Scols := (Scols.orderIsoOfFin hScols).toEquiv
@@ -891,7 +891,7 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
           have hc'_mem : colEmb c' ∈ (Scols : Set (Fin (2 * (k + 1) - 1))) := by
             simp [Scols, hmem.1, hmem.2]
           have hl : (liftPerm σ') (colEmb c') = colEmb (σ' c') := by
-            change (liftPerm σ') (eColsSet c').1 = (eColsSet (σ' c')).1
+            change (liftPerm σ') (eColsSet c').val = (eColsSet (σ' c')).val
             dsimp only [liftPerm]
             rw [Equiv.Perm.extendDomainHom_apply, Equiv.Perm.extendDomain_apply_image]
           rw [Equiv.Perm.mul_apply]
@@ -920,10 +920,10 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
             exact ⟨fun h ↦ hc.1 (π.injective (h.trans hπ2K.symm)),
               fun h ↦ hc.2 (π.injective (h.trans hπK.symm))⟩
           let σ'_fun : Fin (2 * k - 1) → Fin (2 * k - 1) := fun c ↦
-            (eColsSet.symm ⟨π (eColsSet c).1, hπ_mem _ (eColsSet c).2⟩)
+            (eColsSet.symm ⟨π (eColsSet c).val, hπ_mem _ (eColsSet c).property⟩)
           have hσ'_inj : Function.Injective σ'_fun := by
             intro a b hab
-            have := congrArg (fun x ↦ (eColsSet x).1) hab
+            have := congrArg (fun x ↦ (eColsSet x).val) hab
             dsimp [σ'_fun] at this
             simp only [Equiv.apply_symm_apply] at this
             exact eColsSet.injective (Subtype.ext (π.injective this))
@@ -951,7 +951,7 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
                 dsimp only [liftPerm]
                 rw [Equiv.Perm.extendDomainHom_apply,
                   Equiv.Perm.extendDomain_apply_subtype _ _ hc_mem]
-                change (eColsSet (σ' (eColsSet.symm ⟨c, hc_mem⟩))).1 = π c
+                change (eColsSet (σ' (eColsSet.symm ⟨c, hc_mem⟩))).val = π c
                 dsimp [σ']
                 simp [σ'_fun]
           refine ⟨σ', ?_, hlift⟩
@@ -989,7 +989,7 @@ theorem prop_formal_det_1 {n k : ℕ} (hk : 1 ≤ k) (I J : DistinctSeq n (2 * k
         · intro a _ b _ hab
           have h' := mul_left_cancel hab
           ext c
-          have hc := Equiv.Perm.congr_fun h' (eColsSet c).1
+          have hc := Equiv.Perm.congr_fun h' (eColsSet c).val
           dsimp only [liftPerm] at hc
           rw [Equiv.Perm.extendDomainHom_apply, Equiv.Perm.extendDomainHom_apply,
             Equiv.Perm.extendDomain_apply_image, Equiv.Perm.extendDomain_apply_image] at hc

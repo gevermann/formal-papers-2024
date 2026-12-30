@@ -227,7 +227,7 @@ theorem clm_correcting_cond {α : Type*} {n : ℕ} (C : Set (Fin n → α)) (t :
             (List.ofFn (fun i : Fin n ↦ π i)) := by
       intro K
       let S₁ : Finset (Fin n) := Finset.univ.image (fun s : Fin (n - t) ↦
-        (⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩ : Fin n))
+        (⟨s.val, Nat.lt_of_lt_of_le s.isLt (Nat.sub_le n t)⟩ : Fin n))
       let S₂ : Finset (Fin n) := Finset.univ.image K
       have hc1 : S₁.card = n - t := by
         rw [Finset.card_image_of_injective _
@@ -237,37 +237,37 @@ theorem clm_correcting_cond {α : Type*} {n : ℕ} (C : Set (Fin n → α)) (t :
       let eCompl : ↥(Finset.univ \ S₁) ≃ ↥(Finset.univ \ S₂) :=
         Fintype.equivOfCardEq (by simp [Fintype.card_coe, hc1, hc2])
       let f : Fin n → Fin n := fun x ↦
-        if hx : x.1 < n - t then K ⟨x.1, hx⟩
+        if hx : x.val < n - t then K ⟨x.val, hx⟩
         else (eCompl ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, fun hm ↦ by
           obtain ⟨s, _, hs⟩ := Finset.mem_image.mp hm
-          have : s.1 = x.1 := congrArg Fin.val hs
-          omega⟩⟩).1
+          have : s.val = x.val := congrArg Fin.val hs
+          omega⟩⟩).val
       have hinj : Function.Injective f := by
         intro x y hxy
-        by_cases hx : x.1 < n - t <;> by_cases hy : y.1 < n - t
+        by_cases hx : x.val < n - t <;> by_cases hy : y.val < n - t
         · simp only [f, dite_eq_left hx, dite_eq_left hy] at hxy
           exact Fin.ext (by simpa using congrArg Fin.val (K.injective hxy))
         · simp only [f, dite_eq_left hx, dite_eq_right hy] at hxy
-          have hmem : K ⟨x.1, hx⟩ ∈ Finset.univ \ S₂ := by
-            rw [hxy]; exact (eCompl _).2
+          have hmem : K ⟨x.val, hx⟩ ∈ Finset.univ \ S₂ := by
+            rw [hxy]; exact (eCompl _).property
           exfalso
           exact (Finset.mem_sdiff.mp hmem).2
-            (Finset.mem_image.mpr ⟨⟨x.1, hx⟩, Finset.mem_univ _, rfl⟩)
+            (Finset.mem_image.mpr ⟨⟨x.val, hx⟩, Finset.mem_univ _, rfl⟩)
         · simp only [f, dite_eq_right hx, dite_eq_left hy] at hxy
-          have hmem : K ⟨y.1, hy⟩ ∈ Finset.univ \ S₂ := by
-            rw [← hxy]; exact (eCompl _).2
+          have hmem : K ⟨y.val, hy⟩ ∈ Finset.univ \ S₂ := by
+            rw [← hxy]; exact (eCompl _).property
           exfalso
           exact (Finset.mem_sdiff.mp hmem).2
-            (Finset.mem_image.mpr ⟨⟨y.1, hy⟩, Finset.mem_univ _, rfl⟩)
+            (Finset.mem_image.mpr ⟨⟨y.val, hy⟩, Finset.mem_univ _, rfl⟩)
         · simp only [f, dite_eq_right hx, dite_eq_right hy] at hxy
           exact congrArg Subtype.val (eCompl.injective (Subtype.ext hxy))
       let π := Equiv.ofBijective f
         ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, rfl⟩)
       refine ⟨π, ?_⟩
       have hπ : ∀ s : Fin (n - t),
-          π ⟨s.1, Nat.lt_of_lt_of_le s.2 (Nat.sub_le n t)⟩ = K s := by
+          π ⟨s.val, Nat.lt_of_lt_of_le s.isLt (Nat.sub_le n t)⟩ = K s := by
         intro s
-        simp [π, Equiv.ofBijective_apply, f, s.2]
+        simp [π, Equiv.ofBijective_apply, f, s.isLt]
       rw [List.ofFn_eq_map, List.ofFn_eq_map]
       have hpref : (List.finRange (n - t)).map (fun s ↦ K s) =
           ((List.finRange n).take (n - t)).map π := by
@@ -311,25 +311,27 @@ theorem clm_correcting_cond {α : Type*} {n : ℕ} (C : Set (Fin n → α)) (t :
     have hlen1 : idx1.length = w.length := by rw [← List.length_map (f := fun i ↦ c (π i)), hmap1]
     have hlen2 : idx2.length = w.length := by rw [← List.length_map (f := fun i ↦ c' (π' i)), hmap2]
     let I0 : Fin (n - t) ↪ Fin n :=
-      ⟨fun s ↦ idx1[s.1]'(by omega), fun a b hab ↦ by
+      ⟨fun s ↦ idx1[s.val]'(by omega), fun a b hab ↦ by
         have hinj := List.nodup_iff_injective_getElem.mp hnodup1
-        exact Fin.ext (by simpa using congrArg Fin.val (@hinj ⟨a.1, by omega⟩ ⟨b.1, by omega⟩ hab))⟩
+        exact Fin.ext (by
+          simpa using congrArg Fin.val (@hinj ⟨a.val, by omega⟩ ⟨b.val, by omega⟩ hab))⟩
     let J0 : Fin (n - t) ↪ Fin n :=
-      ⟨fun s ↦ idx2[s.1]'(by omega), fun a b hab ↦ by
+      ⟨fun s ↦ idx2[s.val]'(by omega), fun a b hab ↦ by
         have hinj := List.nodup_iff_injective_getElem.mp hnodup2
-        exact Fin.ext (by simpa using congrArg Fin.val (@hinj ⟨a.1, by omega⟩ ⟨b.1, by omega⟩ hab))⟩
+        exact Fin.ext (by
+          simpa using congrArg Fin.val (@hinj ⟨a.val, by omega⟩ ⟨b.val, by omega⟩ hab))⟩
     have heq : (fun s ↦ c (π (I0 s))) = (fun s ↦ c' (π' (J0 s))) := by
       ext s
-      have hs1 : c (π (I0 s)) = w[s.1]'(by omega) := by
+      have hs1 : c (π (I0 s)) = w[s.val]'(by omega) := by
         calc c (π (I0 s))
-            = (idx1.map (fun i ↦ c (π i)))[s.1]'(by simp [hlen1]; omega) := by
+            = (idx1.map (fun i ↦ c (π i)))[s.val]'(by simp [hlen1]; omega) := by
               rw [List.getElem_map]; rfl
-          _ = w[s.1]'(by omega) := by simp_rw [hmap1]
-      have hs2 : c' (π' (J0 s)) = w[s.1]'(by omega) := by
+          _ = w[s.val]'(by omega) := by simp_rw [hmap1]
+      have hs2 : c' (π' (J0 s)) = w[s.val]'(by omega) := by
         calc c' (π' (J0 s))
-            = (idx2.map (fun i ↦ c' (π' i)))[s.1]'(by simp [hlen2]; omega) := by
+            = (idx2.map (fun i ↦ c' (π' i)))[s.val]'(by simp [hlen2]; omega) := by
               rw [List.getElem_map]; rfl
-          _ = w[s.1]'(by omega) := by simp_rw [hmap2]
+          _ = w[s.val]'(by omega) := by simp_rw [hmap2]
       exact hs1.trans hs2.symm
     exact h c hc c' hc' hne (I0.trans π.toEmbedding) (J0.trans π'.toEmbedding) heq
 
@@ -339,14 +341,14 @@ theorem clm_correcting_cond {α : Type*} {n : ℕ} (C : Set (Fin n → α)) (t :
 and sharing polynomial `f(X) = s + ∑_{j=1}^{k-1} c_j X^j` (`k = t + 1`). -/
 @[expose] noncomputable def shamirShare {F : Type*} [Field F] {n : ℕ} (α : Fin n ↪ F)
     (k : ℕ) (s : F) (c : Fin (k - 1) → F) : Fin n → F :=
-  fun i ↦ s + ∑ j : Fin (k - 1), c j * (α i) ^ (j.1 + 1)
+  fun i ↦ s + ∑ j : Fin (k - 1), c j * (α i) ^ (j.val + 1)
 
 private lemma shamirShare_eq_eval {F : Type*} [Field F] {n k : ℕ} (α : Fin n ↪ F)
     (hk : 1 ≤ k) (s : F) (c : Fin (k - 1) → F) :
     shamirShare α k s c ∈ rsCode α k ∧
       ∃ f : Polynomial F, f.degree < (k : WithBot ℕ) ∧ f.eval 0 = s ∧
         ∀ i : Fin n, shamirShare α k s c i = f.eval (α i) := by
-  let f : Polynomial F := C s + ∑ j : Fin (k - 1), C (c j) * X ^ (j.1 + 1)
+  let f : Polynomial F := C s + ∑ j : Fin (k - 1), C (c j) * X ^ (j.val + 1)
   have hf_deg : f.degree < (k : WithBot ℕ) := by
     refine (degree_add_le _ _).trans_lt (max_lt ?_ ?_)
     · exact degree_C_le.trans_lt (WithBot.coe_lt_coe.mpr hk)
@@ -355,11 +357,11 @@ private lemma shamirShare_eq_eval {F : Type*} [Field F] {n k : ℕ} (α : Fin n 
       intro j _
       refine (degree_mul_le _ _).trans_lt ?_
       have h1 : (C (c j) : Polynomial F).degree ≤ 0 := degree_C_le
-      have h2 : (X ^ (j.1 + 1) : Polynomial F).degree ≤ ((j.1 + 1 : ℕ) : WithBot ℕ) :=
+      have h2 : (X ^ (j.val + 1) : Polynomial F).degree ≤ ((j.val + 1 : ℕ) : WithBot ℕ) :=
         degree_X_pow_le _
-      have hle : (C (c j) : Polynomial F).degree + (X ^ (j.1 + 1) : Polynomial F).degree ≤
-          ((j.1 + 1 : ℕ) : WithBot ℕ) := by simpa using add_le_add h1 h2
-      exact hle.trans_lt (by exact_mod_cast (by have := j.isLt; omega : j.1 + 1 < k))
+      have hle : (C (c j) : Polynomial F).degree + (X ^ (j.val + 1) : Polynomial F).degree ≤
+          ((j.val + 1 : ℕ) : WithBot ℕ) := by simpa using add_le_add h1 h2
+      exact hle.trans_lt (by exact_mod_cast (by have := j.isLt; omega : j.val + 1 < k))
   have hf_zero : f.eval 0 = s := by
     dsimp only [f]
     rw [eval_add, eval_C, ← coe_evalRingHom, map_sum]
@@ -396,7 +398,7 @@ theorem cor_ano_sec_ramp {F : Type*} [Field F] [Fintype F] [DecidableEq F]
   · intro s ℓ hℓ I v
     obtain ⟨T, hIT, hTcard⟩ : ∃ T : Finset (Fin (k - 1)),
         ∃ e : Fin ℓ ↪ Fin (k - 1), True := by
-      exact ⟨Finset.univ, ⟨fun j ↦ ⟨j.1, by omega⟩,
+      exact ⟨Finset.univ, ⟨fun j ↦ ⟨j.val, by omega⟩,
         fun a b h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩, trivial⟩
     -- Extend `I : Fin ℓ ↪ Fin n` to `J : Fin (k - 1) ↪ Fin n`
     have hcompl : (k - 1) - ℓ ≤ (Finset.univ \ Finset.univ.image I).card := by
@@ -406,47 +408,47 @@ theorem cor_ano_sec_ramp {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     obtain ⟨U, hU, hUcard⟩ := Finset.exists_subset_card_eq hcompl
     let eU : Fin (k - 1 - ℓ) ≃ U := (Fintype.equivFinOfCardEq (by simp [hUcard])).symm
     let Jfun : Fin (k - 1) → Fin n := fun j ↦
-      if hj : j.1 < ℓ then I ⟨j.1, hj⟩
-      else (eU ⟨j.1 - ℓ, by omega⟩).1
+      if hj : j.val < ℓ then I ⟨j.val, hj⟩
+      else (eU ⟨j.val - ℓ, by omega⟩).val
     have hJinj : Function.Injective Jfun := by
       intro a b hab
-      by_cases ha : a.1 < ℓ <;> by_cases hb : b.1 < ℓ
+      by_cases ha : a.val < ℓ <;> by_cases hb : b.val < ℓ
       · simp only [Jfun, dite_eq_left ha, dite_eq_left hb] at hab
         exact Fin.ext (by simpa using congrArg Fin.val (I.injective hab))
       · simp only [Jfun, dite_eq_left ha, dite_eq_right hb] at hab
-        have hmem : (eU ⟨b.1 - ℓ, by omega⟩).1 ∈ Finset.univ \ Finset.univ.image I :=
-          hU (eU ⟨b.1 - ℓ, by omega⟩).2
+        have hmem : (eU ⟨b.val - ℓ, by omega⟩).val ∈ Finset.univ \ Finset.univ.image I :=
+          hU (eU ⟨b.val - ℓ, by omega⟩).property
         exfalso
         exact (Finset.mem_sdiff.mp hmem).2
-          (Finset.mem_image.mpr ⟨⟨a.1, ha⟩, Finset.mem_univ _, hab⟩)
+          (Finset.mem_image.mpr ⟨⟨a.val, ha⟩, Finset.mem_univ _, hab⟩)
       · simp only [Jfun, dite_eq_right ha, dite_eq_left hb] at hab
-        have hmem : (eU ⟨a.1 - ℓ, by omega⟩).1 ∈ Finset.univ \ Finset.univ.image I :=
-          hU (eU ⟨a.1 - ℓ, by omega⟩).2
+        have hmem : (eU ⟨a.val - ℓ, by omega⟩).val ∈ Finset.univ \ Finset.univ.image I :=
+          hU (eU ⟨a.val - ℓ, by omega⟩).property
         exfalso
         exact (Finset.mem_sdiff.mp hmem).2
-          (Finset.mem_image.mpr ⟨⟨b.1, hb⟩, Finset.mem_univ _, hab.symm⟩)
+          (Finset.mem_image.mpr ⟨⟨b.val, hb⟩, Finset.mem_univ _, hab.symm⟩)
       · simp only [Jfun, dite_eq_right ha, dite_eq_right hb] at hab
         have := eU.injective (Subtype.ext hab)
-        have hval : a.1 - ℓ = b.1 - ℓ := congrArg Fin.val this
+        have hval : a.val - ℓ = b.val - ℓ := congrArg Fin.val this
         exact Fin.ext (by omega)
     let J : DistinctSeq n (k - 1) := ⟨Jfun, hJinj⟩
     let evalJ : (Fin (k - 1) → F) → (Fin (k - 1) → F) :=
-      fun c j ↦ ∑ m : Fin (k - 1), c m * (α (J j)) ^ (m.1 + 1)
+      fun c j ↦ ∑ m : Fin (k - 1), c m * (α (J j)) ^ (m.val + 1)
     have hinjJ : Function.Injective evalJ := by
       intro c₁ c₂ hc
-      let p : Polynomial F := ∑ m : Fin (k - 1), C ((c₁ - c₂) m) * X ^ (m.1 + 1)
+      let p : Polynomial F := ∑ m : Fin (k - 1), C ((c₁ - c₂) m) * X ^ (m.val + 1)
       have hp_deg : p.degree < (k : WithBot ℕ) := by
         refine (degree_sum_le _ _).trans_lt ?_
         rw [Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
         intro m _
         refine (degree_mul_le _ _).trans_lt ?_
         have h1 : (C ((c₁ - c₂) m) : Polynomial F).degree ≤ 0 := degree_C_le
-        have h2 : (X ^ (m.1 + 1) : Polynomial F).degree ≤ ((m.1 + 1 : ℕ) : WithBot ℕ) :=
+        have h2 : (X ^ (m.val + 1) : Polynomial F).degree ≤ ((m.val + 1 : ℕ) : WithBot ℕ) :=
           degree_X_pow_le _
         have hle : (C ((c₁ - c₂) m) : Polynomial F).degree +
-            (X ^ (m.1 + 1) : Polynomial F).degree ≤ ((m.1 + 1 : ℕ) : WithBot ℕ) := by
+            (X ^ (m.val + 1) : Polynomial F).degree ≤ ((m.val + 1 : ℕ) : WithBot ℕ) := by
           simpa using add_le_add h1 h2
-        exact hle.trans_lt (by exact_mod_cast (by have := m.isLt; omega : m.1 + 1 < k))
+        exact hle.trans_lt (by exact_mod_cast (by have := m.isLt; omega : m.val + 1 < k))
       have hp_eval0 : p.eval 0 = 0 := by
         change (evalRingHom 0) p = 0
         simp [p]
@@ -484,14 +486,14 @@ theorem cor_ano_sec_ramp {F : Type*} [Field F] [Fintype F] [DecidableEq F]
         have hdeg' : p.natDegree < k := WithBot.coe_lt_coe.mp hdeg
         omega
       ext m
-      have hm := congrArg (fun q : Polynomial F ↦ q.coeff (m.1 + 1)) hp0
-      have hcoeff_sum : p.coeff (m.1 + 1) =
-          ∑ r : Fin (k - 1), (C ((c₁ - c₂) r) * X ^ (r.1 + 1)).coeff (m.1 + 1) :=
-        map_sum (lcoeff F (m.1 + 1)) _ Finset.univ
+      have hm := congrArg (fun q : Polynomial F ↦ q.coeff (m.val + 1)) hp0
+      have hcoeff_sum : p.coeff (m.val + 1) =
+          ∑ r : Fin (k - 1), (C ((c₁ - c₂) r) * X ^ (r.val + 1)).coeff (m.val + 1) :=
+        map_sum (lcoeff F (m.val + 1)) _ Finset.univ
       rw [hcoeff_sum, coeff_zero] at hm
       simp only [coeff_C_mul_X_pow] at hm
       have hite : ∑ r : Fin (k - 1),
-          (if m.1 + 1 = r.1 + 1 then (c₁ - c₂) r else 0) = (c₁ - c₂) m := by
+          (if m.val + 1 = r.val + 1 then (c₁ - c₂) r else 0) = (c₁ - c₂) m := by
         rw [Finset.sum_eq_single m]
         · simp
         · intro r _ hrm
@@ -508,25 +510,25 @@ theorem cor_ano_sec_ramp {F : Type*} [Field F] [Fintype F] [DecidableEq F]
         (Finset.univ.filter fun c : Fin (k - 1) → F ↦
           (fun j ↦ shamirShare α k s c (I j)) = v).card =
         (Finset.univ.filter fun g : Fin (k - 1) → F ↦
-          ∀ j : Fin ℓ, g ⟨j.1, by omega⟩ = v' j).card := by
+          ∀ j : Fin ℓ, g ⟨j.val, by omega⟩ = v' j).card := by
       refine Finset.card_bij (fun c _ ↦ eJ c) (fun c hc ↦ ?_)
         (fun c₁ _ c₂ _ h ↦ eJ.injective h) (fun g hg ↦ ?_)
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc ⊢
         intro j
         have hj := congrFun hc j
-        change evalJ c ⟨j.1, by omega⟩ = v j - s
-        have hJ_eq : J ⟨j.1, by omega⟩ = I j := by
-          simp [J, Jfun, j.2]
+        change evalJ c ⟨j.val, by omega⟩ = v j - s
+        have hJ_eq : J ⟨j.val, by omega⟩ = I j := by
+          simp [J, Jfun, j.isLt]
         simp only [evalJ, hJ_eq]
         simp only [shamirShare] at hj
         exact eq_sub_of_add_eq' hj
       · refine ⟨eJ.symm g, ?_, eJ.apply_symm_apply g⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
         ext j
-        have hJ_eq : J ⟨j.1, by omega⟩ = I j := by
-          simp [J, Jfun, j.2]
-        have happly : evalJ (eJ.symm g) ⟨j.1, by omega⟩ = g ⟨j.1, by omega⟩ :=
-          congrFun (eJ.apply_symm_apply g) ⟨j.1, by omega⟩
+        have hJ_eq : J ⟨j.val, by omega⟩ = I j := by
+          simp [J, Jfun, j.isLt]
+        have happly : evalJ (eJ.symm g) ⟨j.val, by omega⟩ = g ⟨j.val, by omega⟩ :=
+          congrFun (eJ.apply_symm_apply g) ⟨j.val, by omega⟩
         simp only [evalJ] at happly
         rw [shamirShare, ← hJ_eq, happly, hg j]
         simp [v']
@@ -534,23 +536,23 @@ theorem cor_ano_sec_ramp {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     let restIdx := Fin (k - 1 - ℓ)
     have hcard2 :
         (Finset.univ.filter fun g : Fin (k - 1) → F ↦
-          ∀ j : Fin ℓ, g ⟨j.1, by omega⟩ = v' j).card = Fintype.card (restIdx → F) := by
+          ∀ j : Fin ℓ, g ⟨j.val, by omega⟩ = v' j).card = Fintype.card (restIdx → F) := by
       rw [← Finset.card_univ]
-      refine Finset.card_bij (fun g _ r ↦ g ⟨ℓ + r.1, by omega⟩)
+      refine Finset.card_bij (fun g _ r ↦ g ⟨ℓ + r.val, by omega⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun g₁ hg₁ g₂ hg₂ h ↦ ?_) (fun f _ ↦ ?_)
       · ext m
-        by_cases hm : m.1 < ℓ
-        · exact ((Finset.mem_filter.mp hg₁).2 ⟨m.1, hm⟩).trans
-            ((Finset.mem_filter.mp hg₂).2 ⟨m.1, hm⟩).symm
-        · have hm_eq : (⟨ℓ + (m.1 - ℓ), by omega⟩ : Fin (k - 1)) = m :=
+        by_cases hm : m.val < ℓ
+        · exact ((Finset.mem_filter.mp hg₁).2 ⟨m.val, hm⟩).trans
+            ((Finset.mem_filter.mp hg₂).2 ⟨m.val, hm⟩).symm
+        · have hm_eq : (⟨ℓ + (m.val - ℓ), by omega⟩ : Fin (k - 1)) = m :=
             Fin.ext (by dsimp; omega)
-          simpa [hm_eq] using congrFun h ⟨m.1 - ℓ, by omega⟩
-      · refine ⟨fun m ↦ if hm : m.1 < ℓ then v' ⟨m.1, hm⟩ else f ⟨m.1 - ℓ, by omega⟩, ?_, ?_⟩
+          simpa [hm_eq] using congrFun h ⟨m.val - ℓ, by omega⟩
+      · refine ⟨fun m ↦ if hm : m.val < ℓ then v' ⟨m.val, hm⟩ else f ⟨m.val - ℓ, by omega⟩, ?_, ?_⟩
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           intro j
-          simp [j.2]
+          simp [j.isLt]
         · ext r
-          have hnot : ¬ (ℓ + r.1 < ℓ) := by omega
+          have hnot : ¬ (ℓ + r.val < ℓ) := by omega
           simp [hnot]
     rw [hcard2, Fintype.card_fun, Fintype.card_fin]
   · intro s₁ s₂ c₁ c₂ A B heq
@@ -593,9 +595,9 @@ column `0` is all `1`s, columns `1..(k-1)` are `α_{I_r}^j`, and columns `k..(2k
     (I J : DistinctSeq n (2 * k - 1)) :
     Matrix (Fin (2 * k - 1)) (Fin (2 * k - 1)) R :=
   fun r c ↦
-    if c.1 = 0 then 1
-    else if c.1 < k then (α (I r)) ^ c.1
-    else (α (J r)) ^ (c.1 - k + 1)
+    if c.val = 0 then 1
+    else if c.val < k then (α (I r)) ^ c.val
+    else (α (J r)) ^ (c.val - k + 1)
 
 /-- Predicate that a vector `v : Fin (2k - 1) → F` has the canonical equal-polynomial form
 `(0, f_1, ..., f_{k-1}, -f_1, ..., -f_{k-1})`. -/
@@ -603,7 +605,7 @@ column `0` is all `1`s, columns `1..(k-1)` are `α_{I_r}^j`, and columns `k..(2k
     (v : Fin (2 * k - 1) → F) : Prop :=
   ∃ (h0 : 0 < 2 * k - 1), v ⟨0, h0⟩ = 0 ∧
     ∀ j : Fin (k - 1),
-      v ⟨j.1 + 1, by omega⟩ + v ⟨j.1 + k, by omega⟩ = 0
+      v ⟨j.val + 1, by omega⟩ + v ⟨j.val + k, by omega⟩ = 0
 
 /-- **Proposition 2.5** (`prop:algebraic-condition`): Let `α : Fin n ↪ F` be distinct points and
 `1 ≤ k`, `2k - 1 ≤ n`. Then `RS_{n,k}(α)` is robust against `(n - 2k + 1)`-permutation-insdel
@@ -622,9 +624,9 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
     let I' : DistinctSeq n (2 * k - 1) := castEmb.symm.toEmbedding.trans I
     let J' : DistinctSeq n (2 * k - 1) := castEmb.symm.toEmbedding.trans J
     let v : Fin (2 * k - 1) → F := fun j ↦
-      if j.1 = 0 then f.coeff 0 - g.coeff 0
-      else if j.1 < k then f.coeff j.1
-      else -(g.coeff (j.1 - k + 1))
+      if j.val = 0 then f.coeff 0 - g.coeff 0
+      else if j.val < k then f.coeff j.val
+      else -(g.coeff (j.val - k + 1))
     have hv_ker : (vMatrix α k I' J') *ᵥ v = 0 := by
       ext r
       simp only [mulVec, dotProduct, Pi.zero_apply]
@@ -632,7 +634,7 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
           ∑ j : Fin (2 * k - 1), vMatrix α k I' J' r j * v j =
             f.eval (α (I' r)) - g.eval (α (J' r)) := by
         have hfx : f.eval (α (I' r)) = f.coeff 0 +
-            ∑ j : Fin (k - 1), f.coeff (j.1 + 1) * (α (I' r)) ^ (j.1 + 1) := by
+            ∑ j : Fin (k - 1), f.coeff (j.val + 1) * (α (I' r)) ^ (j.val + 1) := by
           have hf_nat : f.natDegree < k := by
             by_cases hf0 : f = 0
             · simp [hf0]; omega
@@ -643,7 +645,7 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
             Finset.sum_range_succ']
           rw [add_comm, pow_zero, mul_one, ← Fin.sum_univ_eq_sum_range]
         have hgx : g.eval (α (J' r)) = g.coeff 0 +
-            ∑ j : Fin (k - 1), g.coeff (j.1 + 1) * (α (J' r)) ^ (j.1 + 1) := by
+            ∑ j : Fin (k - 1), g.coeff (j.val + 1) * (α (J' r)) ^ (j.val + 1) := by
           have hg_nat : g.natDegree < k := by
             by_cases hg0 : g = 0
             · simp [hg0]; omega
@@ -657,23 +659,23 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
         have hsplit :
             ∑ j : Fin (2 * k - 1), vMatrix α k I' J' r j * v j =
               (f.coeff 0 - g.coeff 0) +
-              (∑ j : Fin (k - 1), f.coeff (j.1 + 1) * (α (I' r)) ^ (j.1 + 1)) +
-              (∑ j : Fin (k - 1), -(g.coeff (j.1 + 1) * (α (J' r)) ^ (j.1 + 1))) := by
+              (∑ j : Fin (k - 1), f.coeff (j.val + 1) * (α (I' r)) ^ (j.val + 1)) +
+              (∑ j : Fin (k - 1), -(g.coeff (j.val + 1) * (α (J' r)) ^ (j.val + 1))) := by
           have hlen1 : (2 * k - 2) + 1 = 2 * k - 1 := by omega
           let eCast : Fin ((2 * k - 2) + 1) ≃ Fin (2 * k - 1) :=
             (Fin.castOrderIso hlen1).toEquiv
           rw [← Equiv.sum_comp eCast]
           rw [Fin.sum_univ_succAbove _ 0]
           have hhead : vMatrix α k I' J' r (eCast 0) * v (eCast 0) = f.coeff 0 - g.coeff 0 := by
-            have h0val : (eCast 0).1 = 0 := rfl
+            have h0val : (eCast 0).val = 0 := rfl
             simp only [vMatrix, v, h0val, ↓reduceIte, one_mul]
           rw [hhead]
           have htail :
               ∑ j : Fin (2 * k - 2),
                   vMatrix α k I' J' r (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove j)) *
                     v (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove j)) =
-                (∑ j : Fin (k - 1), f.coeff (j.1 + 1) * (α (I' r)) ^ (j.1 + 1)) +
-                (∑ j : Fin (k - 1), -(g.coeff (j.1 + 1) * (α (J' r)) ^ (j.1 + 1))) := by
+                (∑ j : Fin (k - 1), f.coeff (j.val + 1) * (α (I' r)) ^ (j.val + 1)) +
+                (∑ j : Fin (k - 1), -(g.coeff (j.val + 1) * (α (J' r)) ^ (j.val + 1))) := by
             have heq_len : 2 * k - 2 = (k - 1) + (k - 1) := by omega
             let e : Fin (2 * k - 2) ≃ Fin (k - 1) ⊕ Fin (k - 1) :=
               (Fin.castOrderIso heq_len).toEquiv.trans finSumFinEquiv.symm
@@ -681,19 +683,19 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
             rw [Fintype.sum_sum_type]
             congr 1
             · refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl j)))).1 =
-                  j.1 + 1 := by
+              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl j)))).val =
+                  j.val + 1 := by
                 simp [eCast, e, Fin.succAbove]
-              have hlt : j.1 + 1 < k := by have := j.isLt; omega
-              have hne0 : j.1 + 1 ≠ 0 := by omega
+              have hlt : j.val + 1 < k := by have := j.isLt; omega
+              have hne0 : j.val + 1 ≠ 0 := by omega
               simp only [vMatrix, v, hval, hne0, ↓reduceIte, hlt, mul_comm]
             · refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr j)))).1 =
-                  k + j.1 := by
+              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr j)))).val =
+                  k + j.val := by
                 simp [eCast, e, Fin.succAbove]; omega
-              have hne0 : k + j.1 ≠ 0 := by omega
-              have hnlt : ¬ (k + j.1 < k) := by omega
-              have hsub : k + j.1 - k + 1 = j.1 + 1 := by omega
+              have hne0 : k + j.val ≠ 0 := by omega
+              have hnlt : ¬ (k + j.val < k) := by omega
+              have hsub : k + j.val - k + 1 = j.val + 1 := by omega
               simp only [vMatrix, v, hval, hne0, ↓reduceIte, hnlt, hsub, neg_mul, mul_comm]
           rw [htail, add_assoc]
         rw [hsplit]
@@ -750,9 +752,9 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
       intro v hv_ker
       by_contra hnot
       let f : Polynomial F :=
-        C (v ⟨0, by omega⟩) + ∑ j : Fin (k - 1), C (v ⟨j.1 + 1, by omega⟩) * X ^ (j.1 + 1)
+        C (v ⟨0, by omega⟩) + ∑ j : Fin (k - 1), C (v ⟨j.val + 1, by omega⟩) * X ^ (j.val + 1)
       let g : Polynomial F :=
-        ∑ j : Fin (k - 1), C (-(v ⟨j.1 + k, by omega⟩)) * X ^ (j.1 + 1)
+        ∑ j : Fin (k - 1), C (-(v ⟨j.val + k, by omega⟩)) * X ^ (j.val + 1)
       have hf_deg : f.degree < (k : WithBot ℕ) := by
         refine (degree_add_le _ _).trans_lt
           (max_lt (degree_C_le.trans_lt (WithBot.coe_lt_coe.mpr hk)) ?_)
@@ -760,25 +762,25 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
         rw [Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
         intro j _
         refine (degree_mul_le _ _).trans_lt ?_
-        have h1 : (C (v ⟨j.1 + 1, by omega⟩) : Polynomial F).degree ≤ 0 := degree_C_le
-        have h2 : (X ^ (j.1 + 1) : Polynomial F).degree ≤ ((j.1 + 1 : ℕ) : WithBot ℕ) :=
+        have h1 : (C (v ⟨j.val + 1, by omega⟩) : Polynomial F).degree ≤ 0 := degree_C_le
+        have h2 : (X ^ (j.val + 1) : Polynomial F).degree ≤ ((j.val + 1 : ℕ) : WithBot ℕ) :=
           degree_X_pow_le _
-        have hle : (C (v ⟨j.1 + 1, by omega⟩) : Polynomial F).degree +
-            (X ^ (j.1 + 1) : Polynomial F).degree ≤ ((j.1 + 1 : ℕ) : WithBot ℕ) := by
+        have hle : (C (v ⟨j.val + 1, by omega⟩) : Polynomial F).degree +
+            (X ^ (j.val + 1) : Polynomial F).degree ≤ ((j.val + 1 : ℕ) : WithBot ℕ) := by
           simpa using add_le_add h1 h2
-        exact hle.trans_lt (by exact_mod_cast (by have hj := j.isLt; omega : j.1 + 1 < k))
+        exact hle.trans_lt (by exact_mod_cast (by have hj := j.isLt; omega : j.val + 1 < k))
       have hg_deg : g.degree < (k : WithBot ℕ) := by
         refine (degree_sum_le _ _).trans_lt ?_
         rw [Finset.sup_lt_iff (WithBot.bot_lt_coe _)]
         intro j _
         refine (degree_mul_le _ _).trans_lt ?_
-        have h1 : (C (-(v ⟨j.1 + k, by omega⟩)) : Polynomial F).degree ≤ 0 := degree_C_le
-        have h2 : (X ^ (j.1 + 1) : Polynomial F).degree ≤ ((j.1 + 1 : ℕ) : WithBot ℕ) :=
+        have h1 : (C (-(v ⟨j.val + k, by omega⟩)) : Polynomial F).degree ≤ 0 := degree_C_le
+        have h2 : (X ^ (j.val + 1) : Polynomial F).degree ≤ ((j.val + 1 : ℕ) : WithBot ℕ) :=
           degree_X_pow_le _
-        have hle : (C (-(v ⟨j.1 + k, by omega⟩)) : Polynomial F).degree +
-            (X ^ (j.1 + 1) : Polynomial F).degree ≤ ((j.1 + 1 : ℕ) : WithBot ℕ) := by
+        have hle : (C (-(v ⟨j.val + k, by omega⟩)) : Polynomial F).degree +
+            (X ^ (j.val + 1) : Polynomial F).degree ≤ ((j.val + 1 : ℕ) : WithBot ℕ) := by
           simpa using add_le_add h1 h2
-        exact hle.trans_lt (by exact_mod_cast (by have hj := j.isLt; omega : j.1 + 1 < k))
+        exact hle.trans_lt (by exact_mod_cast (by have hj := j.isLt; omega : j.val + 1 < k))
       have hfg_ne : f ≠ g := by
         intro heq
         apply hnot
@@ -786,53 +788,53 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
         · have hc0 := congrArg (fun q : Polynomial F ↦ q.coeff 0) heq
           have hg0 : g.coeff 0 = 0 := by
             have hsum : g.coeff 0 = ∑ j : Fin (k - 1),
-                (C (-(v ⟨j.1 + k, by omega⟩)) * X ^ (j.1 + 1)).coeff 0 :=
+                (C (-(v ⟨j.val + k, by omega⟩)) * X ^ (j.val + 1)).coeff 0 :=
               map_sum (lcoeff F 0) _ Finset.univ
             rw [hsum]
             refine Finset.sum_eq_zero fun j _ ↦ ?_
             simp
           have hf0 : f.coeff 0 = v ⟨0, by omega⟩ := by
             have hsum : (∑ j : Fin (k - 1),
-                C (v ⟨j.1 + 1, by omega⟩) * X ^ (j.1 + 1)).coeff 0 = 0 := by
+                C (v ⟨j.val + 1, by omega⟩) * X ^ (j.val + 1)).coeff 0 = 0 := by
               change (lcoeff F 0) (∑ j : Fin (k - 1),
-                C (v ⟨j.1 + 1, by omega⟩) * X ^ (j.1 + 1)) = 0
+                C (v ⟨j.val + 1, by omega⟩) * X ^ (j.val + 1)) = 0
               rw [map_sum]
               refine Finset.sum_eq_zero fun j _ ↦ ?_
               simp
             rw [coeff_add, coeff_C_zero, hsum, add_zero]
           rw [← hf0, ← hg0, hc0]
-        · have hcj := congrArg (fun q : Polynomial F ↦ q.coeff (j.1 + 1)) heq
-          have hf_j : f.coeff (j.1 + 1) = v ⟨j.1 + 1, by omega⟩ := by
+        · have hcj := congrArg (fun q : Polynomial F ↦ q.coeff (j.val + 1)) heq
+          have hf_j : f.coeff (j.val + 1) = v ⟨j.val + 1, by omega⟩ := by
             have hsum : (∑ m : Fin (k - 1),
-                C (v ⟨m.1 + 1, by omega⟩) * X ^ (m.1 + 1)).coeff (j.1 + 1) =
-                  v ⟨j.1 + 1, by omega⟩ := by
-              change (lcoeff F (j.1 + 1)) (∑ m : Fin (k - 1),
-                C (v ⟨m.1 + 1, by omega⟩) * X ^ (m.1 + 1)) = v ⟨j.1 + 1, by omega⟩
+                C (v ⟨m.val + 1, by omega⟩) * X ^ (m.val + 1)).coeff (j.val + 1) =
+                  v ⟨j.val + 1, by omega⟩ := by
+              change (lcoeff F (j.val + 1)) (∑ m : Fin (k - 1),
+                C (v ⟨m.val + 1, by omega⟩) * X ^ (m.val + 1)) = v ⟨j.val + 1, by omega⟩
               rw [map_sum]
               simp only [lcoeff_apply, coeff_C_mul_X_pow]
               rw [Finset.sum_eq_single j]
               · simp
               · intro m _ hmj
-                have hneq : ¬ (j.1 + 1 = m.1 + 1) := fun h ↦ hmj (Fin.ext (by omega))
+                have hneq : ¬ (j.val + 1 = m.val + 1) := fun h ↦ hmj (Fin.ext (by omega))
                 rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hneq h))]
               · intro h
                 exact False.elim (h (Finset.mem_univ j))
             rw [coeff_add, coeff_C, ite_eq_right_iff.mpr (fun h ↦ by simp at h), hsum, zero_add]
-          have hg_j : g.coeff (j.1 + 1) = -(v ⟨j.1 + k, by omega⟩) := by
-            change (lcoeff F (j.1 + 1)) (∑ m : Fin (k - 1),
-              C (-(v ⟨m.1 + k, by omega⟩)) * X ^ (m.1 + 1)) = -(v ⟨j.1 + k, by omega⟩)
+          have hg_j : g.coeff (j.val + 1) = -(v ⟨j.val + k, by omega⟩) := by
+            change (lcoeff F (j.val + 1)) (∑ m : Fin (k - 1),
+              C (-(v ⟨m.val + k, by omega⟩)) * X ^ (m.val + 1)) = -(v ⟨j.val + k, by omega⟩)
             rw [map_sum]
             simp only [lcoeff_apply, coeff_C_mul_X_pow]
             rw [Finset.sum_eq_single j]
             · simp
             · intro m _ hmj
-              have hneq : ¬ (j.1 + 1 = m.1 + 1) := fun h ↦ hmj (Fin.ext (by omega))
+              have hneq : ¬ (j.val + 1 = m.val + 1) := fun h ↦ hmj (Fin.ext (by omega))
               rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hneq h))]
             · intro h
               exact False.elim (h (Finset.mem_univ j))
           calc
-            v ⟨j.1 + 1, by omega⟩ + v ⟨j.1 + k, by omega⟩
-                = f.coeff (j.1 + 1) - g.coeff (j.1 + 1) := by rw [hf_j, hg_j]; ring
+            v ⟨j.val + 1, by omega⟩ + v ⟨j.val + k, by omega⟩
+                = f.coeff (j.val + 1) - g.coeff (j.val + 1) := by rw [hf_j, hg_j]; ring
             _ = 0 := by rw [hcj, sub_self]
       let c : Fin n → F := fun i ↦ f.eval (α i)
       let c' : Fin n → F := fun i ↦ g.eval (α i)
@@ -882,49 +884,49 @@ theorem prop_algebraic_condition {F : Type*} [Field F] {n k : ℕ} (hk : 1 ≤ k
               ∑ j : Fin (2 * k - 2),
                   vMatrix α k I J r (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove j)) *
                     v (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove j)) =
-                (∑ j : Fin (k - 1), v ⟨j.1 + 1, by omega⟩ * (α (I r)) ^ (j.1 + 1)) +
-                (∑ j : Fin (k - 1), v ⟨j.1 + k, by omega⟩ * (α (J r)) ^ (j.1 + 1)) := by
+                (∑ j : Fin (k - 1), v ⟨j.val + 1, by omega⟩ * (α (I r)) ^ (j.val + 1)) +
+                (∑ j : Fin (k - 1), v ⟨j.val + k, by omega⟩ * (α (J r)) ^ (j.val + 1)) := by
             have heq_len : 2 * k - 2 = (k - 1) + (k - 1) := by omega
             let e : Fin (2 * k - 2) ≃ Fin (k - 1) ⊕ Fin (k - 1) :=
               (Fin.castOrderIso heq_len).toEquiv.trans finSumFinEquiv.symm
             rw [← Equiv.sum_comp e.symm, Fintype.sum_sum_type]
             congr 1
             · refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl j)))).1 =
-                  j.1 + 1 := by
+              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl j)))).val =
+                  j.val + 1 := by
                 simp [eCast, e, Fin.succAbove]
-              have hlt : j.1 + 1 < k := by have := j.isLt; omega
-              have hne0 : j.1 + 1 ≠ 0 := by omega
+              have hlt : j.val + 1 < k := by have := j.isLt; omega
+              have hne0 : j.val + 1 ≠ 0 := by omega
               rw [vMatrix]
               simp only [hval, hne0, ↓reduceIte, hlt]
               have hj_eq : eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inl j))) =
-                  ⟨j.1 + 1, by omega⟩ := Fin.ext hval
+                  ⟨j.val + 1, by omega⟩ := Fin.ext hval
               rw [hj_eq, mul_comm]
             · refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr j)))).1 =
-                  k + j.1 := by
+              have hval : (eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr j)))).val =
+                  k + j.val := by
                 simp [eCast, e, Fin.succAbove]; omega
-              have hne0 : k + j.1 ≠ 0 := by omega
-              have hnlt : ¬ (k + j.1 < k) := by omega
-              have hsub : k + j.1 - k + 1 = j.1 + 1 := by omega
+              have hne0 : k + j.val ≠ 0 := by omega
+              have hnlt : ¬ (k + j.val < k) := by omega
+              have hsub : k + j.val - k + 1 = j.val + 1 := by omega
               rw [vMatrix]
               simp only [hval, hne0, ↓reduceIte, hnlt, hsub]
               have hj_eq : eCast ((0 : Fin ((2 * k - 2) + 1)).succAbove (e.symm (Sum.inr j))) =
-                  ⟨j.1 + k, by omega⟩ := Fin.ext (by rw [hval]; dsimp; omega)
+                  ⟨j.val + k, by omega⟩ := Fin.ext (by rw [hval]; dsimp; omega)
               rw [hj_eq, mul_comm]
           rw [htail]
           have hf_ev : f.eval (α (I r)) = v ⟨0, by omega⟩ +
-              ∑ j : Fin (k - 1), v ⟨j.1 + 1, by omega⟩ * (α (I r)) ^ (j.1 + 1) := by
+              ∑ j : Fin (k - 1), v ⟨j.val + 1, by omega⟩ * (α (I r)) ^ (j.val + 1) := by
             simp only [f, eval_add, eval_C]
             congr 1
             change (evalRingHom (α (I r))) (∑ j : Fin (k - 1),
-              C (v ⟨j.1 + 1, by omega⟩) * X ^ (j.1 + 1)) = _
+              C (v ⟨j.val + 1, by omega⟩) * X ^ (j.val + 1)) = _
             rw [map_sum]
             simp
           have hg_ev : g.eval (α (J r)) =
-              ∑ j : Fin (k - 1), -(v ⟨j.1 + k, by omega⟩) * (α (J r)) ^ (j.1 + 1) := by
+              ∑ j : Fin (k - 1), -(v ⟨j.val + k, by omega⟩) * (α (J r)) ^ (j.val + 1) := by
             change (evalRingHom (α (J r))) (∑ j : Fin (k - 1),
-              C (-(v ⟨j.1 + k, by omega⟩)) * X ^ (j.1 + 1)) = _
+              C (-(v ⟨j.val + k, by omega⟩)) * X ^ (j.val + 1)) = _
             rw [map_sum]
             simp
           rw [hf_ev, hg_ev]
