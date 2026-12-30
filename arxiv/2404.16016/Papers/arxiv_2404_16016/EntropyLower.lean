@@ -42,15 +42,15 @@ open scoped BigOperators Topology
 namespace Papers.arxiv_2404_16016
 
 private noncomputable def coordBern (c : ℝ) (n : ℕ) (j : Fin n) : Measure Bool :=
-  ENNReal.ofReal (optProb c (j.1 + 1) n) • Measure.dirac true +
-    ENNReal.ofReal (1 - optProb c (j.1 + 1) n) • Measure.dirac false
+  ENNReal.ofReal (optProb c (j.val + 1) n) • Measure.dirac true +
+    ENNReal.ofReal (1 - optProb c (j.val + 1) n) • Measure.dirac false
 
 private instance (c : ℝ) (n : ℕ) (j : Fin n) : IsProbabilityMeasure (coordBern c n j) := by
   constructor
   rw [coordBern, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, FunLike.coe_smul,
     Pi.smul_apply, Pi.smul_apply, measure_univ, measure_univ, smul_eq_mul, smul_eq_mul,
-    mul_one, mul_one, ← ENNReal.ofReal_add (optProb_pos c (j.1 + 1) n).le
-      (sub_nonneg.mpr (optProb_lt_one c (j.1 + 1) n).le),
+    mul_one, mul_one, ← ENNReal.ofReal_add (optProb_pos c (j.val + 1) n).le
+      (sub_nonneg.mpr (optProb_lt_one c (j.val + 1) n).le),
     add_sub_cancel, ENNReal.ofReal_one]
 
 private noncomputable def prodBern (c : ℝ) (n : ℕ) : Measure (Fin n → Bool) :=
@@ -61,22 +61,22 @@ private instance (c : ℝ) (n : ℕ) : IsProbabilityMeasure (prodBern c n) := by
 
 private lemma integral_coordBern (c : ℝ) (n : ℕ) (j : Fin n) (f : Bool → ℝ) :
     ∫ b, f b ∂(coordBern c n j) =
-      optProb c (j.1 + 1) n * f true + (1 - optProb c (j.1 + 1) n) * f false := by
+      optProb c (j.val + 1) n * f true + (1 - optProb c (j.val + 1) n) * f false := by
   rw [coordBern, integral_add_measure, integral_smul_measure, integral_smul_measure,
-    integral_dirac, integral_dirac, ENNReal.toReal_ofReal (optProb_pos c (j.1 + 1) n).le,
-    ENNReal.toReal_ofReal (sub_nonneg.mpr (optProb_lt_one c (j.1 + 1) n).le),
+    integral_dirac, integral_dirac, ENNReal.toReal_ofReal (optProb_pos c (j.val + 1) n).le,
+    ENNReal.toReal_ofReal (sub_nonneg.mpr (optProb_lt_one c (j.val + 1) n).le),
     smul_eq_mul, smul_eq_mul]
   · exact Integrable.smul_measure Integrable.of_finite (by simp)
   · exact Integrable.smul_measure Integrable.of_finite (by simp)
 
 private lemma coordBern_real_singleton (c : ℝ) (n : ℕ) (j : Fin n) (b : Bool) :
     (coordBern c n j).real {b} =
-      if b then optProb c (j.1 + 1) n else 1 - optProb c (j.1 + 1) n := by
+      if b then optProb c (j.val + 1) n else 1 - optProb c (j.val + 1) n := by
   rw [Measure.real_def, coordBern, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul,
     FunLike.coe_smul, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
   cases b
-  · simp [ENNReal.toReal_ofReal (sub_nonneg.mpr (optProb_lt_one c (j.1 + 1) n).le)]
-  · simp [ENNReal.toReal_ofReal (optProb_pos c (j.1 + 1) n).le]
+  · simp [ENNReal.toReal_ofReal (sub_nonneg.mpr (optProb_lt_one c (j.val + 1) n).le)]
+  · simp [ENNReal.toReal_ofReal (optProb_pos c (j.val + 1) n).le]
 
 private lemma cdf_gaussianReal_zero : cdf (gaussianReal 0 1) 0 = 1 / 2 := by
   rw [cdf_eq_real]
@@ -151,7 +151,7 @@ private lemma sum_inv_sq_le_two_sub {K : ℕ} (hK : 1 ≤ K) :
     linarith
 
 private lemma prodBern_weight_eq_subset_weight (c : ℝ) (n : ℕ) (ω : Fin n → Bool) :
-    let A : Finset ℕ := (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.1 + 1)
+    let A : Finset ℕ := (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.val + 1)
     (prodBern c n).real {ω} =
       (∏ m ∈ A, optProb c m n) * ∏ m ∈ Finset.Icc 1 n \ A, (1 - optProb c m n) := by
   intro A
@@ -160,13 +160,13 @@ private lemma prodBern_weight_eq_subset_weight (c : ℝ) (n : ℕ) (ω : Fin n �
   rw [Measure.real_def, hsing, prodBern, Measure.pi_pi]
   simp only [ENNReal.toReal_prod]
   have hcoord : ∀ j : Fin n, ((coordBern c n j) {ω j}).toReal =
-      if ω j then optProb c (j.1 + 1) n else 1 - optProb c (j.1 + 1) n := fun j ↦ by
+      if ω j then optProb c (j.val + 1) n else 1 - optProb c (j.val + 1) n := fun j ↦ by
     simpa [Measure.real_def] using coordBern_real_singleton c n j (ω j)
   simp_rw [hcoord]
   rw [← Finset.prod_filter_mul_prod_filter_not (s := (Finset.univ : Finset (Fin n)))
     (p := fun j ↦ ω j)]
   congr 1
-  · refine Finset.prod_bij (fun j _ ↦ j.1 + 1) ?_ ?_ ?_ ?_
+  · refine Finset.prod_bij (fun j _ ↦ j.val + 1) ?_ ?_ ?_ ?_
     · intro j hj; exact Finset.mem_image.mpr ⟨j, hj, rfl⟩
     · intro j₁ _ j₂ _ h; ext; omega
     · intro m hm
@@ -175,11 +175,11 @@ private lemma prodBern_weight_eq_subset_weight (c : ℝ) (n : ℕ) (ω : Fin n �
     · intro j hj
       have hj' : ω j = true := (Finset.mem_filter.mp hj).2
       simp [hj']
-  · refine Finset.prod_bij (fun j _ ↦ j.1 + 1) ?_ ?_ ?_ ?_
+  · refine Finset.prod_bij (fun j _ ↦ j.val + 1) ?_ ?_ ?_ ?_
     · intro j hj
       rw [Finset.mem_filter] at hj
       rw [Finset.mem_sdiff, Finset.mem_Icc]
-      refine ⟨⟨by omega, j.2⟩, ?_⟩
+      refine ⟨⟨by omega, j.isLt⟩, ?_⟩
       intro hmem
       rcases Finset.mem_image.mp hmem with ⟨j', hj', heq⟩
       have : j' = j := Fin.ext (by omega)
@@ -358,18 +358,18 @@ private lemma lem_main_ent_lower_core {c ε : ℝ} {n : ℕ} (hc : 0 < c) (_hε 
     have hpi : iIndepFun (fun (j : Fin n) (ω : Fin n → Bool) ↦ ω j) (prodBern c n) :=
       iIndepFun_pi fun _ ↦ measurable_id.aemeasurable
     let g : Fin n → Bool → ℝ := fun j b ↦
-      ((if b then (1 : ℝ) else 0) - optProb c (j.1 + 1) n) / (j.1 + 1)
+      ((if b then (1 : ℝ) else 0) - optProb c (j.val + 1) n) / (j.val + 1)
     have hcomp : iIndepFun (fun (j : Fin n) (ω : Fin n → Bool) ↦ g j (ω j)) (prodBern c n) :=
       hpi.comp g fun j ↦ Measurable.of_discrete
     let e : Fin n ≃ Finset.range n :=
-      { toFun := fun j ↦ ⟨j.1, Finset.mem_range.mpr j.2⟩
-        invFun := fun i ↦ ⟨i.1, Finset.mem_range.mp i.2⟩
+      { toFun := fun j ↦ ⟨j.val, Finset.mem_range.mpr j.isLt⟩
+        invFun := fun i ↦ ⟨i.val, Finset.mem_range.mp i.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hpre := hcomp.precomp e.symm.injective
     refine hpre.congr fun i ↦ ae_of_all _ fun ω ↦ ?_
     dsimp [Finset.restrict, X', bernRV, g, e]
-    have hi : i.1 < n := Finset.mem_range.mp i.2
+    have hi : i.val < n := Finset.mem_range.mp i.property
     simp [hi]
   have hX'_int3 : ∀ j < n, Integrable (fun ω ↦ |X' j ω| ^ 3) (prodBern c n) := fun _ _ ↦
     Integrable.of_finite
@@ -520,7 +520,7 @@ private lemma lem_main_ent_lower_core {c ε : ℝ} {n : ℕ} (hc : 0 < c) (_hε 
       have h2 : (n : ℝ) ^ 2 = Real.exp (2 * Real.log n) := by
         calc
           (n : ℝ) ^ 2 = (Real.exp (Real.log n)) ^ 2 := by rw [Real.exp_log hn_pos]
-          _ = Real.exp ((2 : ℕ) * Real.log n) := (Real.exp_nat_mul _ _).symm
+          _ = Real.exp ((2 : ℕ) * Real.log n) := (Real.exp_natCast_mul _ _).symm
           _ = Real.exp (2 * Real.log n) := by norm_num
       rw [h2]
       exact Real.exp_le_exp.mpr hlog_le
@@ -705,18 +705,18 @@ private lemma lem_main_ent_lower_core {c ε : ℝ} {n : ℕ} (hc : 0 < c) (_hε 
       _ ≤ 1 / 18 := hbe_small
   let S_sum : (Fin n → Bool) → ℝ := bernSum c n
   have hS_eq : ∀ ω : Fin n → Bool,
-      let A : Finset ℕ := (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.1 + 1)
+      let A : Finset ℕ := (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.val + 1)
       S_sum ω = egyptianSum A - x_n := fun ω ↦ by
     intro A
     dsimp only [S_sum, bernSum, bernRV]
     have h1 : ∑ j ∈ Finset.range n,
         (if hj : j < n then ((if ω ⟨j, hj⟩ then (1 : ℝ) else 0) - optProb c (j + 1) n) / (j + 1)
           else 0) =
-        ∑ j : Fin n, ((if ω j then (1 : ℝ) else 0) - optProb c (j.1 + 1) n) / (j.1 + 1) := by
+        ∑ j : Fin n, ((if ω j then (1 : ℝ) else 0) - optProb c (j.val + 1) n) / (j.val + 1) := by
       refine Finset.sum_bij (fun j hj ↦ ⟨j, Finset.mem_range.mp hj⟩) ?_ ?_ ?_ ?_
       · intro _ _; exact Finset.mem_univ _
       · intro j₁ _ j₂ _ h; exact congrArg Fin.val h
-      · intro j _; exact ⟨j.1, Finset.mem_range.mpr j.2, rfl⟩
+      · intro j _; exact ⟨j.val, Finset.mem_range.mpr j.isLt, rfl⟩
       · intro j hj
         have hj' : j < n := Finset.mem_range.mp hj
         simp [hj']
@@ -730,15 +730,15 @@ private lemma lem_main_ent_lower_core {c ε : ℝ} {n : ℕ} (hc : 0 < c) (_hε 
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         split_ifs <;> simp
       rw [h2]
-      refine Finset.sum_bij (fun j _ ↦ j.1 + 1) ?_ ?_ ?_ ?_
+      refine Finset.sum_bij (fun j _ ↦ j.val + 1) ?_ ?_ ?_ ?_
       · intro j hj; exact Finset.mem_image.mpr ⟨j, hj, rfl⟩
       · intro j₁ _ j₂ _ h; ext; omega
       · intro m hm
         rcases Finset.mem_image.mp hm with ⟨j, hj, rfl⟩
         exact ⟨j, hj, rfl⟩
       · intro j _; push_cast; rfl
-    · refine Finset.sum_bij (fun j _ ↦ j.1 + 1) ?_ ?_ ?_ ?_
-      · intro j _; exact Finset.mem_Icc.mpr ⟨by omega, j.2⟩
+    · refine Finset.sum_bij (fun j _ ↦ j.val + 1) ?_ ?_ ?_ ?_
+      · intro j _; exact Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩
       · intro j₁ _ j₂ _ h; ext; omega
       · intro m hm
         rw [Finset.mem_Icc] at hm
@@ -784,11 +784,11 @@ private lemma lem_main_ent_lower_core {c ε : ℝ} {n : ℕ} (hc : 0 < c) (_hε 
       (prodBern c n).real {ω} ≤ (2 : ℝ) ^ (-optEnt c n + (c * n / Real.log 2) * (3 * B)) := by
     intro ω hω
     rw [Finset.mem_filter] at hω
-    let A : Finset ℕ := (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.1 + 1)
+    let A : Finset ℕ := (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.val + 1)
     have hAsub : A ⊆ Finset.Icc 1 n := by
       intro m hm
       rcases Finset.mem_image.mp hm with ⟨j, _, rfl⟩
-      exact Finset.mem_Icc.mpr ⟨by omega, j.2⟩
+      exact Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩
     have hS_ω := hS_eq ω
     dsimp only at hS_ω
     have hΔ : x_n - 3 * B ≤ egyptianSum A := by linarith [hω.2.1]
@@ -812,20 +812,21 @@ private lemma lem_main_ent_lower_core {c ε : ℝ} {n : ℕ} (hc : 0 < c) (_hε 
     (Finset.Icc 1 n).powerset.filter fun A ↦ egyptianSum A ≤ x_n
   have hGood_ge : GoodMid.card ≤ Good.card := by
     refine Finset.card_le_card_of_injOn
-      (fun ω ↦ (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.1 + 1)) ?_ ?_
+      (fun ω ↦ (Finset.univ.filter fun j : Fin n ↦ ω j).image (fun j ↦ j.val + 1)) ?_ ?_
     · intro ω hω
       rw [Finset.mem_coe, Finset.mem_filter] at hω
       rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_powerset]
       refine ⟨fun m hm ↦ ?_, ?_⟩
       · rcases Finset.mem_image.mp hm with ⟨j, _, rfl⟩
-        exact Finset.mem_Icc.mpr ⟨by omega, j.2⟩
+        exact Finset.mem_Icc.mpr ⟨by omega, j.isLt⟩
       · have hS_ω := hS_eq ω
         dsimp only at hS_ω
         linarith [hω.2.2]
     · intro ω₁ _ ω₂ _ heq
       ext j
-      have hj : (j.1 + 1 ∈ (Finset.univ.filter fun k : Fin n ↦ ω₁ k).image (fun k ↦ k.1 + 1)) ↔
-          (j.1 + 1 ∈ (Finset.univ.filter fun k : Fin n ↦ ω₂ k).image (fun k ↦ k.1 + 1)) := by
+      have hj :
+          (j.val + 1 ∈ (Finset.univ.filter fun k : Fin n ↦ ω₁ k).image (fun k ↦ k.val + 1)) ↔
+          (j.val + 1 ∈ (Finset.univ.filter fun k : Fin n ↦ ω₂ k).image (fun k ↦ k.val + 1)) := by
         simp only [heq]
       simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at hj
       rw [Bool.eq_iff_iff]

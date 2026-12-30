@@ -493,33 +493,34 @@ theorem claim_sol_count :
       i, rfl, hiI, hinv, hx_eq⟩
     exact Int.natAbs_ne_zero.mpr hnz
   -- Build an injection `J → target`.
-  let f : J → target := fun j₀ ↦ ⟨(hJ_exists j₀.1 j₀.2).choose, (hJ_exists j₀.1 j₀.2).choose_spec.1⟩
+  let f : J → target := fun j₀ ↦
+    ⟨(hJ_exists j₀.val j₀.property).choose, (hJ_exists j₀.val j₀.property).choose_spec.1⟩
   have hf_inj : Function.Injective f := by
     intro j₁ j₂ hfeq
-    have hs₁ := (hJ_exists j₁.1 j₁.2).choose_spec.2
-    have hs₂ := (hJ_exists j₂.1 j₂.2).choose_spec.2
+    have hs₁ := (hJ_exists j₁.val j₁.property).choose_spec.2
+    have hs₂ := (hJ_exists j₂.val j₂.property).choose_spec.2
     rcases hs₁ with ⟨i₁, hi₁_eq, _hi₁I, hinv₁, _hmul₁⟩
     rcases hs₂ with ⟨i₂, hi₂_eq, _hi₂I, hinv₂, _hmul₂⟩
-    have hpeq : (hJ_exists j₁.1 j₁.2).choose = (hJ_exists j₂.1 j₂.2).choose :=
+    have hpeq : (hJ_exists j₁.val j₁.property).choose = (hJ_exists j₂.val j₂.property).choose :=
       congrArg Subtype.val hfeq
     have hi_eq : i₁ = i₂ := by
       rw [← hi₁_eq, ← hi₂_eq]
       exact congrArg Sigma.snd hpeq
     subst hi_eq
-    have hmod_j : j₁.1 ≡ j₂.1 [ZMOD q] := by
+    have hmod_j : j₁.val ≡ j₂.val [ZMOD q] := by
       rw [← ZMod.intCast_eq_intCast_iff]
-      have hz₁ : (i₁ : ZMod q) * (j₁.1 : ZMod q) = 1 := by
+      have hz₁ : (i₁ : ZMod q) * (j₁.val : ZMod q) = 1 := by
         simpa using (ZMod.intCast_eq_intCast_iff _ _ q).mpr hinv₁
-      have hz₂ : (i₁ : ZMod q) * (j₂.1 : ZMod q) = 1 := by
+      have hz₂ : (i₁ : ZMod q) * (j₂.val : ZMod q) = 1 := by
         simpa using (ZMod.intCast_eq_intCast_iff _ _ q).mpr hinv₂
       calc
-        (j₁.1 : ZMod q) = (j₁.1 : ZMod q) * ((i₁ : ZMod q) * (j₂.1 : ZMod q)) := by
+        (j₁.val : ZMod q) = (j₁.val : ZMod q) * ((i₁ : ZMod q) * (j₂.val : ZMod q)) := by
             rw [hz₂, mul_one]
-        _ = ((i₁ : ZMod q) * (j₁.1 : ZMod q)) * (j₂.1 : ZMod q) := by ring
-        _ = (j₂.1 : ZMod q) := by rw [hz₁, one_mul]
-    have hj₁ := hJ_range j₁.1 j₁.2
-    have hj₂ := hJ_range j₂.1 j₂.2
-    have hmod_eq : j₁.1 % q = j₂.1 % q := hmod_j
+        _ = ((i₁ : ZMod q) * (j₁.val : ZMod q)) * (j₂.val : ZMod q) := by ring
+        _ = (j₂.val : ZMod q) := by rw [hz₁, one_mul]
+    have hj₁ := hJ_range j₁.val j₁.property
+    have hj₂ := hJ_range j₂.val j₂.property
+    have hmod_eq : j₁.val % q = j₂.val % q := hmod_j
     rw [Int.emod_eq_of_lt hj₁.1 hj₁.2, Int.emod_eq_of_lt hj₂.1 hj₂.2] at hmod_eq
     exact Subtype.ext hmod_eq
   have hcard_le : J.card ≤ target.card := by

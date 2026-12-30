@@ -394,7 +394,7 @@ theorem egyptianCountEq_zero (n : ℕ) : egyptianCountEq n 0 = 1 := by
     constructor
     · rintro ⟨hAsub, hAsum⟩
       by_contra hne
-      obtain ⟨m, hm⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨m, hm⟩ := Finset.ne_empty_iff_nonempty.mp hne
       have hm1 : 1 ≤ m := (Finset.mem_Icc.mp (hAsub hm)).1
       have hm_pos : (0 : ℚ) < m := Nat.cast_pos.mpr hm1
       have hterm_pos : 0 < (1 : ℚ) / m := div_pos one_pos hm_pos

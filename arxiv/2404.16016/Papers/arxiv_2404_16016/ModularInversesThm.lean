@@ -495,32 +495,33 @@ private lemma thm_main_prime_large_dim
       exact_mod_cast hcard_le
     have hq1 : (1 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (by omega : 1 ≤ q)
     nlinarith only [h1, hs_ge1, hq1]
-  have hS_prod_le : (∏ u : Fin k', (P.len (e u).1 : ℝ)) ≤
+  have hS_prod_le : (∏ u : Fin k', (P.len (e u).val : ℝ)) ≤
       2 * (s : ℝ) * (q : ℝ) / (c * (s : ℝ)) ^ k' := by
     have hs_pos : (0 : ℝ) < (s : ℝ) := by linarith only [hs_ge1]
     have hcs_pos : 0 < c * (s : ℝ) := mul_pos hc hs_pos
-    have hP_le_Q : (c * (s : ℝ)) ^ k' * (∏ u : Fin k', (P.len (e u).1 : ℝ)) ≤
-        ∏ u : Fin k', (Q_gap.len (e u).1 : ℝ) := by
+    have hP_le_Q : (c * (s : ℝ)) ^ k' * (∏ u : Fin k', (P.len (e u).val : ℝ)) ≤
+        ∏ u : Fin k', (Q_gap.len (e u).val : ℝ) := by
       calc
-        (c * (s : ℝ)) ^ k' * (∏ u : Fin k', (P.len (e u).1 : ℝ))
-          = ∏ u : Fin k', (c * (s : ℝ) * (P.len (e u).1 : ℝ)) := by
+        (c * (s : ℝ)) ^ k' * (∏ u : Fin k', (P.len (e u).val : ℝ))
+          = ∏ u : Fin k', (c * (s : ℝ) * (P.len (e u).val : ℝ)) := by
               rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-        _ ≤ ∏ u : Fin k', (Q_gap.len (e u).1 : ℝ) := by
+        _ ≤ ∏ u : Fin k', (Q_gap.len (e u).val : ℝ) := by
             have hprod_le : ∀ (t : Finset (Fin k')),
-                ∏ u ∈ t, (c * (s : ℝ) * (P.len (e u).1 : ℝ)) ≤
-                  ∏ u ∈ t, (Q_gap.len (e u).1 : ℝ) := by
+                ∏ u ∈ t, (c * (s : ℝ) * (P.len (e u).val : ℝ)) ≤
+                  ∏ u ∈ t, (Q_gap.len (e u).val : ℝ) := by
               intro t
               induction t using Finset.induction with
               | empty => simp
               | insert a t ha ih =>
                 rw [Finset.prod_insert ha, Finset.prod_insert ha]
-                exact mul_le_mul (hQ_hom.2.2 (e a).1) ih
+                exact mul_le_mul (hQ_hom.2.2 (e a).val) ih
                   (Finset.prod_nonneg fun _ _ ↦ by positivity) (by positivity)
             exact hprod_le Finset.univ
-    have hQ_S_le : (∏ u : Fin k', (Q_gap.len (e u).1 : ℝ)) ≤ ∏ i : Fin d, (Q_gap.len i : ℝ) := by
-      have he_eq : (∏ u : Fin k', (Q_gap.len (e u).1 : ℝ)) = ∏ i ∈ S, (Q_gap.len i : ℝ) := by
-        rw [Fintype.prod_equiv e (fun u ↦ (Q_gap.len (e u).1 : ℝ))
-          (fun x : S ↦ (Q_gap.len x.1 : ℝ)) (fun _ ↦ rfl)]
+    have hQ_S_le :
+        (∏ u : Fin k', (Q_gap.len (e u).val : ℝ)) ≤ ∏ i : Fin d, (Q_gap.len i : ℝ) := by
+      have he_eq : (∏ u : Fin k', (Q_gap.len (e u).val : ℝ)) = ∏ i ∈ S, (Q_gap.len i : ℝ) := by
+        rw [Fintype.prod_equiv e (fun u ↦ (Q_gap.len (e u).val : ℝ))
+          (fun x : S ↦ (Q_gap.len x.val : ℝ)) (fun _ ↦ rfl)]
         exact (Finset.prod_subtype S (fun _ ↦ Iff.rfl) (fun i ↦ (Q_gap.len i : ℝ))).symm
       rw [he_eq]
       calc
@@ -534,16 +535,16 @@ private lemma thm_main_prime_large_dim
             Finset.prod_sdiff (Finset.subset_univ S)
     exact (le_div_iff₀ (pow_pos hcs_pos k')).mpr
       (by rw [mul_comm]; exact hP_le_Q.trans (hQ_S_le.trans hQ_prod_le))
-  have hpow_bound : (((∏ u : Fin k', P.len (e u).1 : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ)) ≤
+  have hpow_bound : (((∏ u : Fin k', P.len (e u).val : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ)) ≤
       (2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ)) := by
     have hk'_pos : (0 : ℝ) < k' := by exact_mod_cast (by omega : 0 < k')
-    have h1 : (((∏ u : Fin k', P.len (e u).1 : ℕ) : ℝ) / (q : ℝ)) ≤
+    have h1 : (((∏ u : Fin k', P.len (e u).val : ℕ) : ℝ) / (q : ℝ)) ≤
         2 * (s : ℝ) / (c * (s : ℝ)) ^ k' := by
       rw [Nat.cast_prod]
       have := div_le_div_of_nonneg_right hS_prod_le hq_pos.le
       rwa [div_div, mul_comm ((c * (s : ℝ)) ^ k') (q : ℝ), ← div_div,
         mul_div_cancel_right₀ _ hq_pos.ne'] at this
-    have h2 : ((((∏ u : Fin k', P.len (e u).1 : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ))) ≤
+    have h2 : ((((∏ u : Fin k', P.len (e u).val : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ))) ≤
         (2 * (s : ℝ) / (c * (s : ℝ)) ^ k') ^ (1 / (k' : ℝ)) :=
       Real.rpow_le_rpow (by positivity) h1 (by positivity)
     have h3 : (2 * (s : ℝ) / (c * (s : ℝ)) ^ k') ^ (1 / (k' : ℝ)) =
@@ -573,12 +574,12 @@ private lemma thm_main_prime_large_dim
       have : 1 / (k' : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hk2
       linarith only [this]
     calc
-      (((∏ u : Fin k', P.len (e u).1 : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ))
+      (((∏ u : Fin k', P.len (e u).val : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ))
         ≤ ((2 : ℝ) ^ (1 / (k' : ℝ)) / c) * (s : ℝ) ^ (1 / (k' : ℝ) - 1) := h3 ▸ h2
       _ ≤ (2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ)) := by gcongr
   have hnbh_cond : ∀ u : Fin k',
-      2 * ((((∏ v : Fin k', P.len (e v).1 : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ))) ≤
-        (P.len (e u).1 : ℝ) := by
+      2 * ((((∏ v : Fin k', P.len (e v).val : ℕ) : ℝ) / (q : ℝ)) ^ (1 / (k' : ℝ))) ≤
+        (P.len (e u).val : ℝ) := by
     intro u
     have h_le2 : 2 * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ))) ≤ 1 := by
       have hs_pos : 0 < (s : ℝ) := by positivity
@@ -597,14 +598,14 @@ private lemma thm_main_prime_large_dim
         2 * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ)))
           ≤ 2 * ((2 / c) * (4 / c)⁻¹) := by gcongr
         _ = 1 := by field_simp [hc.ne']; ring
-    have hPu2 : (2 : ℝ) ≤ (P.len (e u).1 : ℝ) := by
-      have hmem : (e u).1 ∈ Finset.univ.filter fun i ↦ 2 ≤ P.len i ∧ ¬ (q : ℤ) ∣ P.step i :=
-        hS_def ▸ (e u).2
+    have hPu2 : (2 : ℝ) ≤ (P.len (e u).val : ℝ) := by
+      have hmem : (e u).val ∈ Finset.univ.filter fun i ↦ 2 ≤ P.len i ∧ ¬ (q : ℤ) ∣ P.step i :=
+        hS_def ▸ (e u).property
       rw [Finset.mem_filter] at hmem
       exact_mod_cast hmem.2.1
     linarith only [mul_le_mul_of_nonneg_left hpow_bound (by norm_num : (0 : ℝ) ≤ 2), h_le2, hPu2]
   obtain ⟨T, hT0, hTq, d', hd'⟩ := lem_nbh (q := q) (k := k') (by omega) (by omega)
-    (fun u ↦ P.step (e u).1) (fun u ↦ P.len (e u).1) (fun u ↦ P.len_pos (e u).1) hnbh_cond
+    (fun u ↦ P.step (e u).val) (fun u ↦ P.len (e u).val) (fun u ↦ P.len_pos (e u).val) hnbh_cond
   let B_J : ℝ := 2 * (k' : ℝ) * (q : ℝ) * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ)))
   have hBI_BJ : (2 * (q : ℝ) ^ ε) * B_J ≤ (q : ℝ) ^ 2 := by
     have h1 : (2 * (q : ℝ) ^ ε) * B_J / (q : ℝ) =
@@ -645,7 +646,7 @@ private lemma thm_main_prime_large_dim
       obtain ⟨ℓ, hℓ_lt, hmod⟩ := h_mod_S j₀ hj₀
       have hT_mod : (T : ℤ) * j₀ ≡
           ∑ u : Fin k',
-            ((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ)) * d' u [ZMOD q] := by
+            ((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ)) * d' u [ZMOD q] := by
         rw [← ZMod.intCast_eq_intCast_iff]
         have h1 : (((T : ℤ) * j₀ : ℤ) : ZMod q) =
             ((∑ i ∈ S, ((ℓ i : ℤ) - (ℓ₀ i (Finset.mem_univ i) : ℤ)) * P.step i : ℤ) : ZMod q) *
@@ -664,16 +665,17 @@ private lemma thm_main_prime_large_dim
           ring
         have h3 : (∑ i ∈ S, (((ℓ i : ℤ) - (ℓ₀ i (Finset.mem_univ i) : ℤ)) : ZMod q) *
               ((T : ℤ) * P.step i : ZMod q)) =
-            ∑ u : Fin k', (((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ)) : ZMod q) *
+            ∑ u : Fin k',
+              (((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ)) : ZMod q) *
               (d' u : ZMod q) := by
           rw [Finset.sum_subtype S (fun _ ↦ Iff.rfl)
             (fun i ↦ (((ℓ i : ℤ) - (ℓ₀ i (Finset.mem_univ i) : ℤ)) : ZMod q) *
               ((T : ℤ) * P.step i : ZMod q))]
           rw [← Fintype.sum_equiv e (fun u ↦
-            (((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ)) : ZMod q) *
-              ((T : ℤ) * P.step (e u).1 : ZMod q)) _ (fun _ ↦ rfl)]
+            (((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ)) : ZMod q) *
+              ((T : ℤ) * P.step (e u).val : ZMod q)) _ (fun _ ↦ rfl)]
           refine Finset.sum_congr rfl fun u _ ↦ ?_
-          have hd_eq : (((T : ℤ) * P.step (e u).1 : ℤ) : ZMod q) = (d' u : ZMod q) :=
+          have hd_eq : (((T : ℤ) * P.step (e u).val : ℤ) : ZMod q) = (d' u : ZMod q) :=
             (ZMod.intCast_eq_intCast_iff _ _ q).mpr (hd' u).1
           push_cast at hd_eq ⊢
           rw [hd_eq]
@@ -681,37 +683,41 @@ private lemma thm_main_prime_large_dim
         push_cast
         rfl
       have hsymm_le : |symmRep q ((T : ℤ) * j₀)| ≤
-          |∑ u : Fin k', ((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ)) * d' u| :=
+          |∑ u : Fin k',
+            ((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ)) * d' u| :=
         abs_symmRep_le_of_modEq (by omega) hT_mod
       have h_cast : (|symmRep q ((T : ℤ) * j₀)| : ℝ) ≤
           ∑ u : Fin k',
-            |(((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ)) * d' u : ℝ)| := by
+            |(((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ)) * d' u : ℝ)| := by
         have := (by exact_mod_cast hsymm_le : (|symmRep q ((T : ℤ) * j₀)| : ℝ) ≤
-            |∑ u : Fin k', (((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ)) * d' u : ℝ)|)
+            |∑ u : Fin k',
+              (((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ)) * d' u : ℝ)|)
         exact this.trans (Finset.abs_sum_le_sum_abs _ _)
       calc
         (|symmRep q ((T : ℤ) * j₀)| : ℝ)
-          ≤ ∑ u : Fin k', |(((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ)) * d' u : ℝ)| :=
+          ≤ ∑ u : Fin k',
+              |(((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ)) * d' u : ℝ)| :=
               h_cast
         _ ≤ ∑ _u : Fin k', 2 * (q : ℝ) * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ))) := by
             refine Finset.sum_le_sum fun u _ ↦ ?_
             rw [abs_mul]
-            have hdiff_abs : |((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ) : ℝ)| ≤
-                P.len (e u).1 := by
-              have hZ : |((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ))| ≤
-                  (P.len (e u).1 : ℤ) := by
-                have h1 := hℓ_lt (e u).1
-                have h2 := hℓ₀_lt (e u).1
+            have hdiff_abs :
+                |((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ) : ℝ)| ≤
+                P.len (e u).val := by
+              have hZ : |((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ))| ≤
+                  (P.len (e u).val : ℤ) := by
+                have h1 := hℓ_lt (e u).val
+                have h2 := hℓ₀_lt (e u).val
                 rw [abs_le]; constructor <;> omega
               exact_mod_cast hZ
-            have hd'_le : |(d' u : ℝ)| ≤ 2 * ((q : ℝ) / P.len (e u).1) *
+            have hd'_le : |(d' u : ℝ)| ≤ 2 * ((q : ℝ) / P.len (e u).val) *
                 ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ))) :=
               (hd' u).2.trans (mul_le_mul_of_nonneg_left hpow_bound (by positivity))
-            have hP_pos : (0 : ℝ) < P.len (e u).1 := by exact_mod_cast P.len_pos (e u).1
+            have hP_pos : (0 : ℝ) < P.len (e u).val := by exact_mod_cast P.len_pos (e u).val
             calc
-              |((ℓ (e u).1 : ℤ) - (ℓ₀ (e u).1 (Finset.mem_univ _) : ℤ) : ℝ)| * |(d' u : ℝ)|
-                ≤ (P.len (e u).1 : ℝ) *
-                    (2 * ((q : ℝ) / P.len (e u).1) * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ)))) :=
+              |((ℓ (e u).val : ℤ) - (ℓ₀ (e u).val (Finset.mem_univ _) : ℤ) : ℝ)| * |(d' u : ℝ)|
+                ≤ (P.len (e u).val : ℝ) *
+                    (2 * ((q : ℝ) / P.len (e u).val) * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ)))) :=
                     mul_le_mul hdiff_abs hd'_le (abs_nonneg _) (Nat.cast_nonneg _)
               _ = 2 * (q : ℝ) * ((2 / c) * (s : ℝ) ^ (-(1 / 2 : ℝ))) := by
                     field_simp [hP_pos.ne']
